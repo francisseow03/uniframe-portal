@@ -21,6 +21,15 @@ const marginOf = q => { const t = total(q); return t ? (t - costOf(q)) / t * 100
 const art = k => D.articles.find(a => a.key === k);
 const A = (k, qty, over = {}) => { const a = art(k); return { desc: a.desc, qty, unit: a.unit, cost: a.cost, margin: a.margin, supplier: a.supplier || 'Own team', ...over }; };
 const STEPS = D.journey;
+/* Content language. The data is Dutch, as it arrives; English is the default view. nlen(nl, en) for texts made in code. */
+const tx = s => { if (typeof s !== 'string' || (typeof ST !== 'undefined' && ST.lang === 'nl')) return s; const E = window.UF_EN || {}; if (E[s] !== undefined) return E[s]; for (const [re, f] of (window.UF_EN_PAT || [])) { const m = s.match(re); if (m) return f(...m); } return s; };
+const nlen = (nl, en) => (typeof ST !== 'undefined' && ST.lang === 'nl') ? nl : en;
+const ORIG = new WeakMap();
+function swapContent(root) { const seen = new Set(); const walk = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o);
+    let rec = ORIG.get(o); for (const k of Object.keys(o)) { const v = o[k];
+      if (typeof v === 'string') { if (!rec) { rec = {}; ORIG.set(o, rec); } let r = rec[k]; if (!r || r.shown !== v) r = rec[k] = { orig: v }; const want = tx(r.orig); r.shown = want; if (v !== want) o[k] = want; }
+      else if (v && typeof v === 'object') walk(v); } };
+  walk(root); }
 Object.values(D.quotes).forEach(q => { q.project_info.desc = clean(q.project_info.desc); });
 const URGENT = ["Couldn't read", 'Not connected', 'Paused', 'Overdue', 'Supplier late', 'Needs a person', 'Late', 'Conflict', 'At risk', 'No reply 14 d+'];
 const BAD = ['Overdue', 'Conflict', 'Not connected'];
@@ -42,6 +51,9 @@ const MAILS = {
   o1: { from: 'Glas Centrum Nederland', subject: 'Nieuw: akoestisch glas 44.2', date: 'today 08:02', agent: 'Newsletter', why: ['Sent to a mailing list', 'no question, no job number'], body: 'Beste relatie,\n\nVanaf januari leveren wij akoestisch gelaagd glas 44.2 uit voorraad. Bekijk de nieuwe prijslijst op onze website.\n\nMet vriendelijke groet,\nGlas Centrum Nederland' },
   o2: { from: 'Exact Online', subject: 'Uw factuuroverzicht november', date: 'today 07:30', agent: 'Notice', why: ['Automatic message', 'the accountant gets the same'], body: 'Uw factuuroverzicht over november staat klaar in Exact Online.\n\nDit is een automatisch bericht.' },
   d2: { from: 'Bouwbedrijf Hoekstra', subject: 'Aanvraag school wing B', date: '21 Nov', agent: 'Project made', body: 'Goedemiddag,\n\nVoor school wing B in Amersfoort zoeken wij een prijs voor circa 60 m1 glazen systeemwand en 12 deuren. Tekening volgt.\n\nGroet,\nAfdeling inkoop', handled: 'Agent made project P2611-011 and drafted 2 questions (ceiling height, glass type).' },
+  d10: { from: 'Lotte Jansen, Bouwgroep Noorderlicht', email: 'l.jansen@bouwgroepnoorderlicht.nl', subject: 'Aanvraag: glazen wanden vergaderruimtes Zwolle', date: 'today 10:41', agent: 'New request, new sender',
+    sender: { name: 'Bouwgroep Noorderlicht', contact: 'Lotte Jansen', city: 'Zwolle', phone: '038 421 77 90' }, req: { pname: 'Vergaderruimtes 2e verdieping', site: 'Rieteweg 12, Zwolle', ask: '3 vergaderruimtes, glazen wanden ca. 18 m, 3 deuren, start februari' },
+    body: 'Goedemorgen,\n\nVia Kantoorgroep Noord kregen wij uw naam. Voor ons nieuwe kantoor aan de Rieteweg 12 in Zwolle zoeken wij glazen wanden voor 3 vergaderruimtes op de 2e verdieping, samen ongeveer 18 m, met 3 deuren. Start in februari.\n\nKunt u een prijs maken?\n\nMet vriendelijke groet,\n\nLotte Jansen\nBouwgroep Noorderlicht\nRieteweg 12, 8011 AB Zwolle\n038 421 77 90' },
   d6: { from: 'Paul Terlouw, Wallsz', subject: 'Aanvraag Politie KPLD', date: '18 Nov', agent: 'Calculation made', body: 'Beste Arjan,\n\nGraag een offerte voor systeemwanden, 8 kozijnen en deuren voor het politiebureau in Driebergen. Tekening en deurstaat in de bijlage.\n\nMet vriendelijke groet,\nPaul Terlouw\nWallsz', handled: 'Agent made project P2611-009 and drafted calculation C2611-009.' },
 };
 
@@ -49,14 +61,14 @@ const MAILS = {
 const ST = { sel: {}, doors: null, folie: '', saveArt: true, toast: null, done: {}, calcMade: false, quoteSent: false, order: null, pos: [], relFilter: 'All', mine: [], projQ: '', moreToday: false, relQ: '', artQ: '',
   allIn: false, delivered: false, finalSent: false, signer: 'Marloes de Graaf',
   week: { 'V2611-001': 50 }, rem: { 'F2610-004': 1 }, plan: { pl1: 'In production', pl2: 'Waits for quote', pl3: 'Waits for quote' }, activity: D.activity.map(a => a.slice()),
-  powerPick: {}, notes: {}, files: {}, agentOn: true, qrem: {}, pausedAt: '', mailOn: true, mailOffAt: '', srcField: null, ordState: {}, withdrawn: '', cap: 120, showDone: {}, closedN: 50, trustPick: null, trustNo: false, lang: 'en', forgot: {}, archived: {}, notWork: {}, isWork: {}, showOther: false, choice9: null, ce: {}, req: {}, planWeek: { pl2: 52, pl3: 11 }, delWin: '', pc: {}, q: {}, sort: {}, warnOnly: {}, pop: null, modal: null, box: 'inbox', sent: [], fresh: [], read: {}, phone: {}, catOf: {}, projCat: 'All', openWeek: null, showClosed: false, photo: '',
+  powerPick: {}, notes: {}, files: {}, agentOn: true, qrem: {}, nj: null, nc: null, extraDocs: {}, made: 0, mailJob: {}, artCat: 'All', pausedAt: '', mailOn: true, mailOffAt: '', srcField: null, ordState: {}, withdrawn: '', cap: 120, showDone: {}, closedN: 50, trustPick: null, trustNo: false, lang: 'en', forgot: {}, archived: {}, notWork: {}, isWork: {}, showOther: false, choice9: null, ce: {}, req: {}, planWeek: { pl2: 52, pl3: 11 }, delWin: '', pc: {}, q: {}, sort: {}, warnOnly: {}, pop: null, modal: null, box: 'inbox', sent: [], fresh: [], read: {}, phone: {}, catOf: {}, projCat: 'All', openWeek: null, showClosed: false, photo: '',
   power: { Quotes: 'Always ask', 'Customer replies': 'Ask me first', 'Supplier chases': 'Do it alone, show in log', 'Payment reminders': 'Do it alone, show in log' } };
 
 const Q = D.quotes;
 /* A quote that waits too long, so the reminder and "lost" exits can be tried (UF-121, UF-122) */
 { const src = Object.values(Q).find(q => q.client.company === 'Inter-Fact'); Q['O2611-005'] = { ...JSON.parse(JSON.stringify(src)), id: 'O2611-005', status: 'Sent', sent: '2026-11-04', date: '2026-11-04', valid: '2026-12-04', project_info: { desc: 'Meeting rooms', delivery: 'Weg der Verenigde Naties 1, Utrecht' } };
   D.projects.splice(5, 0, { id: 'P2611-005', name: 'Meeting rooms', customer: 'Inter-Fact', contact: 'Kees Vos', email: 'k.vos@inter-fact.nl', site: 'Weg der Verenigde Naties 1, Utrecht', created: '2026-11-02' }); }
-function qRemind(id) { const q = Q[id]; ST.qrem[id] = true; const x = sendMail(q.client.email, 'Herinnering: offerte ' + id, (q.client.salutation || 'Beste,').split(',').slice(-2, -1)[0] + ',\n\nHeeft u onze offerte ' + id + ' al kunnen bekijken? Ik hoor graag of u vragen heeft.\n\nMet vriendelijke groet,\nArjan Laninga'); toast('Reminder sent for ' + id, () => { delete ST.qrem[id]; ST.sent = ST.sent.filter(y => y !== x); }); }
+function qRemind(id) { const q = Q[id]; ST.qrem[id] = true; const x = sendMail(q.client.email, nlen('Herinnering: offerte ', 'Reminder: quote ') + id, (q.client.salutation || nlen('Beste,', 'Dear,')).split(',').slice(-2, -1)[0] + nlen(',\n\nHeeft u onze offerte ' + id + ' al kunnen bekijken? Ik hoor graag of u vragen heeft.\n\nMet vriendelijke groet,\nArjan Laninga', ',\n\nHave you had a chance to look at our quote ' + id + '? Let me know if you have any questions.\n\nKind regards,\nArjan Laninga')); toast('Reminder sent for ' + id, () => { delete ST.qrem[id]; ST.sent = ST.sent.filter(y => y !== x); }); }
 const invTotal = inv => { const o = D.orders.find(o => o.id === inv.order); const q = Q[o.quote]; const t = total(q) * 1.21; return inv.pct ? t * inv.pct / 100 : t; };
 const custOfOrder = id => { const o = D.orders.find(o => o.id === id); return D.projects.find(p => p.id === o.project); };
 const isOverdue = i => i.status === 'Sent' && i.due < '2026-11-23' && !ST.done[i.id];
@@ -66,17 +78,17 @@ const finalAmount = () => total(Q['O2611-002']) * 1.21 * 0.7;   /* order V2611-0
 function calcBase() {
   const n = ST.doors || 4, f = parseFloat(String(ST.folie).replace(',', '.'));
   return { id: 'C2611-013', chapters: [
-    { title: 'Systeemwanden', lines: [A('wall', 12)] },
-    { title: 'Deuren', lines: [A('door', n), A('hw', n)] },
-    { title: 'Folie', lines: [{ desc: 'Matte folie, band op ooghoogte', qty: 12, unit: 'm1', cost: isNaN(f) ? 0 : f, margin: 20, supplier: 'Own team', missing: isNaN(f) || f <= 0 }] },
-    { title: 'Montage en transport', lines: [A('install', Math.round(12 * 1.2 + n * 2)), A('transport', 1)] }] };
+    { title: tx('Systeemwanden'), lines: [A('wall', 12)] },
+    { title: tx('Deuren'), lines: [A('door', n), A('hw', n)] },
+    { title: tx('Folie'), lines: [{ desc: tx('Matte folie, band op ooghoogte'), qty: 12, unit: 'm1', cost: isNaN(f) ? 0 : f, margin: 20, supplier: 'Own team', missing: isNaN(f) || f <= 0 }] },
+    { title: tx('Montage en transport'), lines: [A('install', Math.round(12 * 1.2 + n * 2)), A('transport', 1)] }] };
 }
 function calcDeGraaf() { const c = calcBase(); c.chapters.forEach((ch, ci) => ch.lines.forEach((l, li) => { const o = ST.ce[ci + '.' + li]; if (o) Object.assign(l, o); })); return c; }
 function orderHoekstra() {
   return { id: 'V2611-007', project: 'P2611-007', quote: 'O2611-007', customer: 'Bouwbedrijf Hoekstra', name: 'Sports hall', chapters: [
-    { title: 'Systeemwanden', lines: [A('wall', 40)] },
-    { title: 'Deuren', lines: [A('door', 10, { note: '8 + 2 extra' }), A('hw', 10)] },
-    { title: 'Montage en transport', lines: [A('install', 64), A('transport', 1)] }] };
+    { title: tx('Systeemwanden'), lines: [A('wall', 40)] },
+    { title: tx('Deuren'), lines: [A('door', 10, { note: '8 + 2 extra' }), A('hw', 10)] },
+    { title: tx('Montage en transport'), lines: [A('install', 64), A('transport', 1)] }] };
 }
 
 /* ---------- items that need a person. Text starts with the name; the ID goes last. ---------- */
@@ -87,12 +99,13 @@ const ITEMS = [
   { id: 'd7', group: 'needs', mail: 'd7', since: 23, short: 'De Graaf request', text: 'De Graaf | new request: 12 m glass wall, 4 or 5 doors?', tag: 'New request' },
   { id: 'd8', group: 'needs', mail: 'd8', since: 23, short: 'Hoekstra order', text: 'Hoekstra | accepts the quote with 2 extra doors | O2611-007', tag: 'Customer reply' },
   { id: 'd9', group: 'needs', mail: 'd9', since: 23, short: 'Bentacera scan', text: "Bentacera | the agent couldn't read the attachment: a scanned page", tag: "Couldn't read" },
+  { id: 'd10', group: 'needs', mail: 'd10', since: 23, short: 'Noorderlicht request', text: 'Bouwgroep Noorderlicht | new sender asks a price: 3 meeting rooms, Zwolle', tag: 'New request' },
   { id: 'fin', group: 'due', short: 'De Graaf final invoice', text: 'De Graaf | delivered: final invoice 70 % is ready | V2611-002', tag: 'To invoice', when: () => ST.delivered && !ST.finalSent },
   { id: 'F2610-004', group: 'due', short: 'Wallsz invoice', text: 'Wallsz | invoice 13 days overdue, reminder 1 sent | F2610-004', tag: 'Overdue' },
   { id: 'I2611-002-2', group: 'due', short: 'Metaalwerk purchase', text: 'Metaalwerk Veenendaal | frames arrive 2 Dec | I2611-002-2', tag: 'Purchase' },
 ];
 const waiting = i => i.since ? (23 - i.since ? `waiting ${23 - i.since} d` : 'today') : '';
-const open = g => ITEMS.filter(i => i.group === g && !ST.done[i.id] && (!i.when || i.when())).sort((a, b) => (a.since || 99) - (b.since || 99));
+const open = g => ITEMS.filter(i => i.group === g && !ST.done[i.id] && (!i.when || i.when())).sort((a, b) => (b.id.startsWith('nj') - a.id.startsWith('nj')) || (a.since || 99) - (b.since || 99));
 const nextItem = () => open('needs')[0] || open('due')[0];
 const toNext = () => { const n = nextItem(); return n ? { label: 'Next: ' + n.short, enabled: true, hint: 'Back to Today', run: () => { ST.sel.today = n.id; go('#/today'); } } : { label: 'All done for today', enabled: false }; };
 
@@ -109,7 +122,7 @@ const thumb = (name, cap) => `<div class="thumb" role="img" aria-label="Photo ${
 
 /* railFor(id, here): here = true when you are on that record's own page (no self-link, no repeats) */
 /* AX2: how sure the agent is, on every proposal. "check" says what to look at. */
-const CONF = { q010: ['check', 'Address is unknown and transport has no price.'], d7: ['check', 'Mail and door schedule disagree: 4 or 5 doors.'], d3: ['sure', 'New date and order number read from the supplier mail.'], d4: ['stop', 'A complaint. The agent never acts alone on these.'], d8: ['sure', 'Quote number and "2 deuren extra" read from the mail.'], d9: ['none', 'No readable text in the attachment.'], 'F2610-004': ['sure', 'Exact shows it unpaid, 13 days after the due date.'], 'I2611-002-2': ['sure', 'Date confirmed by Metaalwerk.'], fin: ['sure', 'Delivered and signed; 70 % by the payment terms.'] };
+const CONF = { d10: ['check', 'New sender. Name, city and phone are read from the signature.'], q010: ['check', 'Address is unknown and transport has no price.'], d7: ['check', 'Mail and door schedule disagree: 4 or 5 doors.'], d3: ['sure', 'New date and order number read from the supplier mail.'], d4: ['stop', 'A complaint. The agent never acts alone on these.'], d8: ['sure', 'Quote number and "2 extra doors" read from the mail.'], d9: ['none', 'No readable text in the attachment.'], 'F2610-004': ['sure', 'Exact shows it unpaid, 13 days after the due date.'], 'I2611-002-2': ['sure', 'Date confirmed by Metaalwerk.'], fin: ['sure', 'Delivered and signed; 70 % by the payment terms.'] };
 const CONFL = { sure: 'Agent is sure', check: 'Please check', stop: 'Needs a person', none: 'Agent could not read it' };
 const confHtml = c => `<p class="conf ${c[0]}"><i aria-hidden="true"></i><span><b>${CONFL[c[0]]}.</b> ${esc(c[1])}</span></p>`;
 function railFor(id, here) { const r = railFor0(id, here), c = CONF[id];
@@ -122,7 +135,7 @@ function railFor0(id, here) {
     return { facts: head('Wallsz: Politie KPLD', 'Quote O2611-009 R2, Paul Terlouw')
       + (here ? '' : kv('Total excl. VAT', `<span data-live="qt">${eur(total(q))}</span>`)) + kv('Margin', marginOf(q).toFixed(1) + ' %') + kv('Changed', '8 → 9 doors', 'Paul, 19 Nov')
       + (here ? '' : '<a class="link" href="#/quote/O2611-009">Open the quote</a>'),
-    decide: `${addrOk && !ST.addrOther ? '' : `<div class="ask${n > 1 ? ' compact' : ''}">Address says "Onbekend". Wallsz's last job used Kanaalweg 9, Utrecht.
+    decide: `${addrOk && !ST.addrOther ? '' : `<div class="ask${n > 1 ? ' compact' : ''}">Address is unknown. Wallsz's last job used Kanaalweg 9, Utrecht.
         ${seg('addr', [['kanaal', 'Use Kanaalweg 9'], ['other', 'Type another']], ST.addrOther ? 'other' : '')}
         ${ST.addrOther ? `<label class="field">Address<input id="addr" value="${esc(ST.addr || '')}" autocomplete="off" placeholder="Street, city"></label>` : ''}</div>`}
       ${t === undefined ? `<div class="ask${n > 1 ? ' compact' : ''}">Transport has no price. Wallsz's last job paid €&nbsp;450.
@@ -130,11 +143,11 @@ function railFor0(id, here) {
     label: !addrOk ? 'Add the address first' : t === undefined ? 'Price transport first' : 'Approve and send R2', enabled: addrOk && t !== undefined,
     hint: addrOk && t !== undefined ? 'Mails R2 to paul.terlouw@wallsz.nl. Undo for 10 s.' : '',
     focus: !addrOk ? (ST.addrOther ? '#addr' : '[data-do=addr]') : t === undefined ? '[data-do=transport]' : '#anchor',
-    run: () => { ST.done.q010 = true; q.status = 'Sent'; sendMail('paul.terlouw@wallsz.nl', 'Offerte O2611-009 R2, Politie KPLD', 'Beste Paul,\n\nHierbij de aangepaste offerte met 9 deuren.\n\nMet vriendelijke groet,\nArjan Laninga', ['Offerte O2611-009 R2.pdf']); toast('Quote O2611-009 R2 sent to Paul Terlouw', () => { delete ST.done.q010; q.status = 'To verify'; }); } }; }
+    run: () => { ST.done.q010 = true; q.status = 'Sent'; sendMail('paul.terlouw@wallsz.nl', nlen('Offerte O2611-009 R2, Politie KPLD', 'Quote O2611-009 R2, Politie KPLD'), nlen('Beste Paul,\n\nHierbij de aangepaste offerte met 9 deuren.\n\nMet vriendelijke groet,\nArjan Laninga', 'Dear Paul,\n\nPlease find the updated quote with 9 doors attached.\n\nKind regards,\nArjan Laninga'), [tx('Offerte O2611-009 R2.pdf')]); toast('Quote O2611-009 R2 sent to Paul Terlouw', () => { delete ST.done.q010; q.status = 'To verify'; }); } }; }
   if (id === 'd7') { const n = ST.doors;
     return { facts: here ? head('De Graaf: new request', 'The agent read 7 of 8 fields. The doors don\'t match.')
         : head('De Graaf: new request', 'Kantoorverdieping, Stationsplein 4, Utrecht')
-          + kv('Wall', '12 m glass, 10 mm', 'matte folie: not in catalogue') + kv('Wanted', 'March, week 11') + kv('Files', '2 kept')
+          + kv('Wall', '12 m glass, 10 mm', 'matte film: not in catalogue') + kv('Wanted', 'March, week 11') + kv('Files', '2 kept')
           + '<a class="link" href="#/request/P2611-013">Open the request</a>',
       decide: `<div class="ask">Doors: the mail says 4, the door schedule says 5.${seg('doors', [['4', 'Use 4'], ['5', 'Use 5']], n)}</div>`,
       label: n ? `Make calculation with ${n} doors` : 'Pick 4 or 5 doors first', enabled: !!n, hint: n ? 'The agent prices the lines. Nothing is sent.' : '',
@@ -142,27 +155,35 @@ function railFor0(id, here) {
       run: () => { ST.calcMade = true; go('#/calc/C2611-013'); } }; }
   if (id === 'd3') return { facts: head('Bentacera: glass is late', 'Glas Centrum Nederland, purchase I2611-001-1, order V2611-001')
       + kv('Glass', '18 Nov → 2 Dec') + kv('Bentacera gets it', 'week 50 → 51'),
-    decide: `<label class="field">Mail to Ruben Aalbers<textarea id="draft" class="full">Beste Ruben,
+    decide: `<label class="field">Mail to Ruben Aalbers<textarea id="draft" class="full">${nlen(`Beste Ruben,
 
 Door een late glaslevering schuift de oplevering van de behandelkamers in Zeist één week op, naar week 51. Excuses voor het ongemak.
 
-Met vriendelijke groet,
+Met vriendelijke groet,`, `Dear Ruben,
+
+Because of a late glass delivery, handover of the treatment rooms in Zeist moves one week, to week 51. Sorry for the inconvenience.
+
+Kind regards,`)}
 Arjan Laninga</textarea></label>`,
     label: 'Send update', enabled: true, hint: 'Also moves order V2611-001 to week 51',
-    run: () => { ST.done.d3 = true; ST.week['V2611-001'] = 51; sendMail('ruben@bentacera.nl', 'Levering behandelkamers Zeist: week 51', ($('#draft') || {}).value || ''); toast('Update sent to Ruben, order now week 51', () => { delete ST.done.d3; ST.week['V2611-001'] = 50; }); } };
+    run: () => { ST.done.d3 = true; ST.week['V2611-001'] = 51; sendMail('ruben@bentacera.nl', nlen('Levering behandelkamers Zeist: week 51', 'Delivery treatment rooms Zeist: week 51'), ($('#draft') || {}).value || ''); toast('Update sent to Ruben, order now week 51', () => { delete ST.done.d3; ST.week['V2611-001'] = 50; }); } };
   if (id === 'd4') return { facts: head('De Graaf: complaint', 'Scratch on the door of room 3, order V2611-002, the agent stopped: complaints need you')
-      + thumb('foto-deur-kamer3.jpg', 'Door, room 3') + (here ? '' : '<a class="link" href="#/project/P2611-002">Open the project</a>'),
-    decide: `<label class="field">Reply to Marloes<textarea id="draft">Hoi Marloes,
+      + thumb(tx('foto-deur-kamer3.jpg'), 'Door, room 3') + (here ? '' : '<a class="link" href="#/project/P2611-002">Open the project</a>'),
+    decide: `<label class="field">Reply to Marloes<textarea id="draft">${nlen(`Hoi Marloes,
 
 Vervelend, dank voor de foto. We komen volgende week een nieuw deurblad plaatsen; ik bel je morgen voor een moment.
 
-Groet,
+Groet,`, `Hi Marloes,
+
+Sorry about that, and thanks for the photo. We will fit a new door leaf next week; I will call you tomorrow to plan a time.
+
+Regards,`)}
 Arjan</textarea></label>`,
     label: 'Send reply', enabled: true, hint: 'To marloes@degraaf-interieur.nl',
-    run: () => { ST.done.d4 = true; sendMail('marloes@degraaf-interieur.nl', 'RE: Klacht: kras op deurblad', ($('#draft') || {}).value || ''); toast('Reply sent to Marloes de Graaf', () => { delete ST.done.d4; }); } };
+    run: () => { ST.done.d4 = true; sendMail('marloes@degraaf-interieur.nl', tx('RE: Klacht: kras op deurblad'), ($('#draft') || {}).value || ''); toast('Reply sent to Marloes de Graaf', () => { delete ST.done.d4; }); } };
   if (id === 'd8') { const q8 = Q['O2611-007'], up = 2 * sale(art('door')) + 2 * sale(art('hw')) + 4 * sale(art('install'));
     return { facts: head('Hoekstra: accepts the quote', 'Sports hall, quote O2611-007, asks for 2 extra doors')
-      + kv('Quote excl. VAT', eur(total(q8)), '+ ' + eur(up) + ' for the doors') + kv('Doors and hinge sets', '8 → 10') + kv('Montage', '60 → 64 h')
+      + kv('Quote excl. VAT', eur(total(q8)), '+ ' + eur(up) + ' for the doors') + kv('Doors and hinge sets', '8 → 10') + kv('Installation', '60 → 64 h')
       + '<a class="link" href="#/quote/O2611-007">Open the quote</a>',
       label: 'Make order with 10 doors', enabled: true, hint: 'Opens order V2611-007. You pick the week there.',
       run: () => { ST.order = orderHoekstra(); go('#/order/V2611-007'); } }; }
@@ -170,32 +191,43 @@ Arjan</textarea></label>`,
     return { facts: head('Wallsz: overdue', 'Final invoice F2610-004, Offices, Kanaalweg 9')
       + kv('Amount incl. VAT', eur(invTotal(inv))) + kv('Was due', '10 Nov', '13 days ago') + kv('Reminders', ST.rem[id] > 1 ? '2 sent' : '1 sent', ST.rem[id] > 1 ? 'by you, today' : '2nd by the agent on 27 Nov'),
       decide: `<p class="alt">Or call ${esc(r.contact)}, ${ST.phone[r.name] || r.phone ? esc(ST.phone[r.name] || r.phone) : 'no phone number on file'}${ST.phone[r.name] || r.phone ? '' : '<button class="btn2 inline" data-do="modal" data-v="phone">Add phone</button>'}</p>`,
-      label: ST.rem[id] > 1 ? 'Reminder 2 sent' : 'Send reminder 2 now', enabled: ST.rem[id] < 2, hint: ST.rem[id] > 1 ? '' : 'Herinnering 2 to ' + r.email,
-      run: () => { ST.rem[id] = 2; ST.done[id] = true; sendMail(r.email, 'Herinnering 2: factuur F2610-004', 'Beste Paul,\n\nFactuur F2610-004 staat nog open. Wilt u deze binnen 7 dagen betalen?\n\nMet vriendelijke groet,\nArjan Laninga', ['F2610-004.pdf']); toast('Reminder 2 sent to Paul Terlouw', () => { ST.rem[id] = 1; delete ST.done[id]; }); } }; }
+      label: ST.rem[id] > 1 ? 'Reminder 2 sent' : 'Send reminder 2 now', enabled: ST.rem[id] < 2, hint: ST.rem[id] > 1 ? '' : 'Reminder 2 to ' + r.email,
+      run: () => { ST.rem[id] = 2; ST.done[id] = true; sendMail(r.email, nlen('Herinnering 2: factuur F2610-004', 'Reminder 2: invoice F2610-004'), nlen('Beste Paul,\n\nFactuur F2610-004 staat nog open. Wilt u deze binnen 7 dagen betalen?\n\nMet vriendelijke groet,\nArjan Laninga', 'Dear Paul,\n\nInvoice F2610-004 is still open. Could you pay it within 7 days?\n\nKind regards,\nArjan Laninga'), ['F2610-004.pdf']); toast('Reminder 2 sent to Paul Terlouw', () => { ST.rem[id] = 1; delete ST.done[id]; }); } }; }
   if (id === 'I2611-002-2') { const p = D.purchases.find(x => x.id === id);
     return { facts: head('Metaalwerk Veenendaal: on its way', 'Purchase I2611-002-2, for De Graaf, order V2611-002')
       + p.lines.map(l => kv(esc(l.desc), l.qty + ' ' + l.unit)).join('') + kv('Arrives', '2 Dec'),
       label: ST.allIn ? 'Received 2 Dec' : 'Mark as received', enabled: !ST.allIn, hint: ST.allIn ? '' : 'When the frames are in. The delivery check then opens.',
       run: () => { ST.allIn = true; ST.done[id] = true; toast('Frames received, De Graaf can be delivered', () => { ST.allIn = false; delete ST.done[id]; }); } }; }
   if (id === 'd9') { const c = ST.choice9;
-    return { facts: head("Bentacera: the agent couldn't read this", 'The mail only says "Zie bijlage". The attachment is a scanned page with no text in it.') + kv('From', 'Ruben Aalbers', 'Bentacera, customer') + kv('Open job', 'Healthcare, order V2611-001', 'glass late, week 51') + (here ? '' : '<a class="link" href="#/inbox" data-do="openmail" data-v="d9">Open the mail and the scan</a>'),
+    return { facts: head("Bentacera: the agent couldn't read this", 'The mail only says "See attachment". The attachment is a scanned page with no text in it.') + kv('From', 'Ruben Aalbers', 'Bentacera, customer') + kv('Open job', 'Healthcare, order V2611-001', 'glass late, week 51') + (here ? '' : '<a class="link" href="#/inbox" data-do="openmail" data-v="d9">Open the mail and the scan</a>'),
       decide: `<div class="ask">What is this mail?${seg('d9', [['job', 'About order V2611-001'], ['new', 'A new request'], ['notwork', 'Not work']], c)}</div>`,
       label: c === 'job' ? 'Link to order V2611-001' : c === 'new' ? 'Make a request from it' : c === 'notwork' ? 'Move to Other mail' : 'Pick what this is first', enabled: !!c,
       hint: c === 'job' ? 'The scan is saved with the order. You read it there.' : c === 'new' ? 'Opens a request; you type what the scan says.' : c === 'notwork' ? 'The agent learns from this.' : '', focus: c ? '#anchor' : '[data-do=d9]',
       run: () => { ST.done.d9 = true; if (c === 'notwork') ST.notWork.d9 = true; toast(c === 'job' ? 'Scan linked to order V2611-001' : c === 'new' ? 'Request P2611-014 made from the scan' : 'Moved to Other mail', () => { delete ST.done.d9; delete ST.notWork.d9; }); } }; }
+  if (id === 'd10') return ST.mailJob.d10 ? { facts: head('Bouwgroep Noorderlicht', 'Job made from the mail'), label: 'Open the job', enabled: true, run: () => go('#/project/' + ST.mailJob.d10) } : mailJobRail('d10', here);
+  if (id.startsWith('nj')) { const it = ITEMS.find(i => i.id === id), pj = D.projects.find(x => x.id === it.pid);
+    return { facts: head(esc(shortName(pj.customer)) + ': new request', `Typed by you today, ${esc(pj.made.via.toLowerCase())}`) + kv('Asked', esc(pj.made.ask || 'nothing typed yet')) + kv('Job', esc(pj.name), pj.id),
+      label: 'Open the job', enabled: true, hint: 'Add lines there, or wait for the drawing', run: () => go('#/project/' + pj.id) }; }
   if (id === 'fin') { const dep = D.invoices.find(i => i.id === 'F2611-002-1');
     return { facts: head('De Graaf: final invoice F2611-002-2', 'Order V2611-002, delivered, signed by ' + esc(ST.signer || 'Marloes de Graaf'))
       + kv('70 % incl. VAT', eur(finalAmount())) + kv('Deposit 30 %, F2611-002-1', eur(invTotal(dep)), 'due ' + day(dep.due)) + kv('Payment', '70 % on delivery'),
       label: 'Send final invoice', enabled: true, hint: 'To marloes@degraaf-interieur.nl, copy to the accountant',
-      run: () => { ST.finalSent = true; sendMail('marloes@degraaf-interieur.nl', 'Factuur F2611-002-2, eindfactuur 70 %', 'Beste Marloes,\n\nIn de bijlage de eindfactuur.\n\nMet vriendelijke groet,\nArjan Laninga', ['F2611-002-2.pdf']); toast('Final invoice sent to Marloes, accountant copied', () => { ST.finalSent = false; }); } }; }
+      run: () => { ST.finalSent = true; sendMail('marloes@degraaf-interieur.nl', nlen('Factuur F2611-002-2, eindfactuur 70 %', 'Invoice F2611-002-2, final invoice 70 %'), nlen('Beste Marloes,\n\nIn de bijlage de eindfactuur.\n\nMet vriendelijke groet,\nArjan Laninga', 'Dear Marloes,\n\nPlease find the final invoice attached.\n\nKind regards,\nArjan Laninga'), ['F2611-002-2.pdf']); toast('Final invoice sent to Marloes, accountant copied', () => { ST.finalSent = false; }); } }; }
   return { facts: '<p class="empty">Nothing selected.</p>', label: 'Nothing to do', enabled: false };
 }
 
 /* ---------- jobs: one record per job, the spine of every step page (UF-100) ---------- */
 const sentQ = id => ['Sent', 'Accepted', 'Rejected'].includes(Q[id].status);
+const START = { request: [0, 'Request'], quote: [2, 'Quote'], order: [3, 'Order'], purchase: [3, 'Purchase only'] };
 function jobOf(pid) {
   const p = D.projects.find(x => x.id === pid) || OLD.find(x => x.id === pid) || { id: pid, customer: 'De Graaf Interieurbouw', name: 'Kantoorverdieping', site: 'Stationsplein 4, Utrecht', contact: 'Marloes de Graaf' };
   const nm = shortName(p.customer) + ': ' + p.name, base = { name: nm, sub: p.site, contact: p.contact, notes: [], files: [], log: [], docs: [], links: {} };
+  if (p.made) { const m = p.made, [cur, lab] = START[m.start], b = baseOf(pid);
+    const doc = { request: ['Request', pid, `${m.via}, today${m.ask ? ': ' + m.ask : ''}`], quote: ['Quote', 'O' + b, 'draft, no lines yet'], order: ['Order', 'V' + b, 'draft, no lines yet'], purchase: ['Purchase', 'I' + b + '-1', 'draft, no lines yet'] }[m.start];
+    return { ...base, sub: p.site || 'site not set yet', cur, from: cur, stage: lab + ', made by you today.', docs: [[...doc, '', 'open']],
+      notes: m.ask ? [['Arjan', 'Request', `${m.via}: ${m.ask}`]] : [], log: [['today', `Job made by Arjan, starts at ${lab.toLowerCase()}`], ...(m.newCust ? [['today', `New customer ${p.customer} added`]] : [])],
+      rail: () => ({ facts: head(esc(nm), `Made by you today. Starts at ${lab.toLowerCase()}.`) + confHtml(['check', m.start === 'request' ? 'Typed by you. Add the lines, or let the agent read the drawing when it comes in.' : 'No lines yet. Add them on the ' + lab.toLowerCase() + '.']) + kv('Customer', esc(p.customer), m.newCust ? 'new customer' : '') + (m.start === 'request' ? kv('Came in', esc(m.via) + ', today') : ''),
+        ...toNext() }) }; }
   if (pid === 'P2611-013') { const cur = ST.quoteMade ? 2 : ST.calcMade ? 1 : 0;
     return { ...base, name: 'De Graaf: Kantoorverdieping', sub: 'Stationsplein 4, Utrecht', contact: 'Marloes de Graaf', cur,
       links: { 0: '#/request/P2611-013', ...(ST.calcMade ? { 1: '#/calc/C2611-013' } : {}), ...(ST.quoteMade ? { 2: '#/quote/O2611-013' } : {}) },
@@ -248,7 +280,7 @@ const sysBanner = () => !ST.mailOn ? `<div class="sysban bad" role="status"><i a
   : !ST.agentOn ? `<div class="sysban" role="status"><i aria-hidden="true"></i><span><b>The agent is paused since ${ST.pausedAt}.</b> Mail still arrives, but nothing is sorted, read or drafted until you resume.</span><button class="btn2 inline" data-do="agent" data-v="on">Resume</button></div>` : '';
 /* ---------- views ---------- */
 /* stepper(i, links, notes): done steps with a link are clickable; notes show open items under a step */
-const stepper = (i, links = {}, notes = {}, upto = i, linkNow = false) => `<nav class="stepper" aria-label="Job stage">${STEPS.map((s, k) => { const cls = `step ${k < i || (k <= upto && k !== i) ? 'done' : k === i ? 'now' : ''}`, n = notes[k] ? `<em>${notes[k]}</em>` : '';
+const stepper = (i, links = {}, notes = {}, upto = i, linkNow = false, from = 0) => `<nav class="stepper" aria-label="Job stage"${from ? ` style="grid-template-columns:repeat(${STEPS.length - from},1fr)"` : ''}>${STEPS.map((s, k) => { if (k < from) return ''; const cls = `step ${k < i || (k <= upto && k !== i) ? 'done' : k === i ? 'now' : ''}`, n = notes[k] ? `<em>${notes[k]}</em>` : '';
   return links[k] && (k !== i || linkNow) && k <= Math.max(i, upto) ? `<a class="${cls} go" href="${links[k]}" title="Open ${s.toLowerCase()}"><i></i>${s}${n}</a>` : `<div class="${cls}"${k === i ? ' aria-current="step"' : ''}><i></i>${s}${n}</div>`; }).join('')}</nav>`;
 /* UF-100: the job is the spine. Every step page says which job it belongs to and links back to it. */
 const pidOf = id => 'P' + baseOf(id);
@@ -272,9 +304,9 @@ const V = {};
 V.today = () => {
   const needs = open('needs'), due = open('due');
   const sel = pick('today', [...needs, ...due].map(i => i.id));
-  return { work: `<h1>Today</h1><p class="sub">Monday 23 Nov</p>${sysBanner()}
+  return { work: `<div class="titlebar"><h1>Today</h1><button class="btn2" data-do="newjob" title="New job (N)">${ic('plus')}New job</button></div><p class="sub">Monday 23 Nov</p>${sysBanner()}
     <a class="agentline" href="#/activity">The agent did ${ST.activity.length + 7} things since Friday. See all ${ST.activity.length + 7}</a>
-    ${tools('today')}<div class="lab">Needs you <span class="count">${needs.length}</span></div><div class="rows" role="listbox">${(ST.moreToday ? needs : needs.slice(0, 6)).map(i => row('today', i.id, i.text, i.tag, waiting(i), URGENT.includes(i.tag))).join('') || '<p class="empty">Nothing needs you. The agent handles the routine.</p>'}${needs.length > 6 && !ST.moreToday ? `<a href="#" class="row" data-do="moretoday"><span>Show ${needs.length - 6} more</span></a>` : ''}</div>
+    ${tools('today')}<div class="lab">Needs you <span class="count">${needs.length}</span></div><div class="rows" role="listbox">${(ST.moreToday ? needs : needs.slice(0, 7)).map(i => row('today', i.id, i.text, i.tag, waiting(i), URGENT.includes(i.tag))).join('') || '<p class="empty">Nothing needs you. The agent handles the routine.</p>'}${needs.length > 7 && !ST.moreToday ? `<a href="#" class="row" data-do="moretoday"><span>Show ${needs.length - 7} more</span></a>` : ''}</div>
     <div class="lab">Due today <span class="count">${due.length}</span></div><div class="rows" role="listbox">${due.map(i => row('today', i.id, i.text, i.tag, '', URGENT.includes(i.tag))).join('') || '<p class="empty">Nothing due.</p>'}</div>`,
     rail: railFor(sel), list: 'today' };
 };
@@ -296,22 +328,43 @@ V.inbox = () => {
     <div class="lab">Needs you <span class="count">${needMails.length}</span></div><div class="rows">${needMails.map(id => mailRow(id, sel)).join('')}</div>
     <div class="lab">Handled by the agent <span class="count">${handled.length}</span></div><div class="rows">${handled.map(id => mailRow(id, sel)).join('')}</div>
     ${other.length ? (ST.showOther ? `<div class="lab">Other mail <span class="count">${other.length}</span></div><div class="rows">${other.map(id => mailRow(id, sel)).join('')}</div><p class="state"><a href="#" data-do="showother">Hide other mail</a></p>` : `<p class="state"><a href="#" data-do="showother">Other mail ${other.length}: show</a></p>`) : ''}</div>
-    <article class="mail mailread">${acts}<h2>${esc(m.subject)}</h2><p class="sub">${esc(m.from)}, ${m.date}</p><pre>${esc(m.body)}</pre>${(m.files || []).map(f => m.unreadable ? `<div class="scan">${ic('attach')}<span><b>${esc(f)}</b><small>1 page, scanned. No text the agent can read.</small></span></div>` : `<span class="chip">${ic('attach')}${esc(f)}</span>`).join('')}</article></div>`,
+    <article class="mail mailread">${acts}<h2>${esc(m.subject)}</h2><p class="sub">${esc(m.from)}${m.email ? ' &lt;' + esc(m.email) + '&gt;' : ''}, ${m.date}</p>${mailCard(sel)}<pre>${esc(m.body)}</pre>${(m.files || []).map(f => m.unreadable ? `<div class="scan">${ic('attach')}<span><b>${esc(f)}</b><small>1 page, scanned. No text the agent can read.</small></span></div>` : `<span class="chip">${ic('attach')}${esc(f)}</span>`).join('')}</article></div>`,
     rail: selOther ? { facts: head(esc(m.from) + ': ' + esc(m.agent.toLowerCase()), 'The agent put this under Other mail: it asks nothing and is not about a job.') + (m.why ? kv('Why', m.why[0], m.why[1]) : ''), label: 'Archive', enabled: true, hint: 'Wrong? "This is work" moves it to Needs you and the agent learns from it.', run: () => { ST.archived[sel] = true; toast('Archived: ' + m.subject, () => { delete ST.archived[sel]; }); } }
-    : ST.fresh.includes(sel) && !ST.done[sel] ? freshRail(sel) : item && !ST.done[item.id] ? railFor(item.id) : { facts: head(ST.done[sel] && ST.fresh.includes(sel) ? 'Answered' : 'Handled by the agent', esc(m.handled || 'Done.')), ...toNext() }, list: 'inbox' };
+    : canMakeJob(sel) && !(item && ST.done[item.id]) && !ST.done[sel] ? (item ? railFor(item.id) : mailJobRail(sel)) : ST.fresh.includes(sel) && !ST.done[sel] ? freshRail(sel) : item && !ST.done[item.id] ? railFor(item.id) : { facts: head(ST.done[sel] && ST.fresh.includes(sel) ? 'Answered' : 'Handled by the agent', esc(m.handled || 'Done.')), ...toNext() }, list: 'inbox' };
 };
+/* A mail knows its sender: a known relation (same mail domain or name), or a new one read from the signature */
+const relOfMail = m => { const dom = (m.email || '').split('@')[1]; return D.relations.find(r => dom && (r.email || '').split('@')[1] === dom) || D.relations.find(r => m.from.split(', ').slice(-1)[0] === r.name) || null; };
+const canMakeJob = id => { const m = MAILS[id]; return m && !ST.mailJob[id] && (m.sender || (ST.fresh.includes(id) && /request/i.test(m.agent))); };
+function njFromMail(id) { const m = MAILS[id], rel = relOfMail(m), s = m.sender || {}, r = m.req || {};
+  return { cust: rel ? rel.name : '__new', cname: rel ? '' : s.name || '', ccity: s.city || '', ccontact: s.contact || m.from.split(', ')[0], cemail: m.email || '', cphone: s.phone || '', proj: 'new', pname: r.pname || m.subject.replace(/^(Aanvraag|Request|RE|FW):\s*/i, ''), site: r.site || '', start: 'request', via: 'Mail', ask: r.ask || '', mail: id }; }
+function mailCard(id) { const m = MAILS[id]; if (!m || ST.archived[id]) return ''; const rel = relOfMail(m), made = ST.mailJob[id];
+  if (made) return `<div class="mailcard done"><i aria-hidden="true"></i><span><b>Job ${baseOf(made)} made from this mail.</b> ${rel ? esc(rel.name) : ''}</span><a class="btn2" href="#/project/${made}">Open the job</a></div>`;
+  if (!canMakeJob(id)) return rel ? `<div class="mailcard known"><i aria-hidden="true"></i><span><b>${esc(rel.name)}</b>, ${rel.kind.toLowerCase()}${rel.city ? ', ' + esc(rel.city) : ''}</span></div>` : '';
+  if (!rel) { const s = m.sender || {}, l = looksLike(s.name || '');
+    return `<div class="mailcard new"><i aria-hidden="true"></i><span><b>New sender.</b> ${esc(s.name || m.from)} is not a customer yet. From the signature: ${esc([s.contact, s.city, s.phone].filter(Boolean).join(', '))}.${l ? `<br><small>Looks a bit like ${esc(l.name)}, ${esc(l.city || '')}. Same company? You can pick it in the pop-up.</small>` : ''}</span>
+      <span class="acts"><button class="btn2" data-do="mailcust" data-v="${id}">${ic('plus')}Add as customer</button><button class="btn2 strong" data-do="mailjob" data-v="${id}">${ic('plus')}Customer and job</button></span></div>`; }
+  const jobs = D.projects.filter(p => p.customer === rel.name && jobState(p).open);
+  return `<div class="mailcard known"><i aria-hidden="true"></i><span><b>${esc(rel.name)}</b>, ${rel.kind.toLowerCase()}. ${jobs.length ? `Open job${jobs.length > 1 ? 's' : ''}: ${jobs.map(p => esc(p.name)).join(', ')}.` : 'No open job.'} This mail asks for a new price.</span>
+    <span class="acts"><button class="btn2 strong" data-do="mailjob" data-v="${id}">${ic('plus')}Make a job from this mail</button></span></div>`; }
+function mailJobRail(id, here) { const m = MAILS[id], rel = relOfMail(m), s = m.sender || {}, r = m.req || {};
+  return { facts: head(esc(rel ? rel.name : s.name || m.from) + ': new request', rel ? esc(m.from.split(', ')[0]) + ', ' + rel.kind.toLowerCase() : 'New sender, not a customer yet')
+      + kv('Asked', esc(r.ask || m.subject)) + (r.site ? kv('Site', esc(r.site)) : '') + (rel ? '' : kv('Signature', esc([s.contact, s.city].filter(Boolean).join(', ')), esc(s.phone || '')))
+      + (here ? '' : `<a class="link" href="#/inbox" data-do="openmail" data-v="${id}">Open the mail</a>`),
+    decide: m.draft ? `<label class="field">Or only reply to ${esc(m.from.split(', ')[0])}<textarea id="draft" class="full">${esc(m.draft)}</textarea></label><button class="btn2" data-do="mailreply" data-v="${id}">Send this reply only</button>` : '',
+    label: rel ? 'Make a job from this mail' : 'Add customer and make the job', enabled: true, hint: 'Opens a filled-in pop-up. Nothing is sent.',
+    run: () => { ST.nj = njFromMail(id); ST.modal = { kind: 'newjob' }; } }; }
 /* AX1: every field the agent read shows the sentence it came from. Press ✦ (or a marked sentence) to link them. */
-const SRC7 = { Customer: ['De Graaf Interieurbouw'], Contact: ['Marloes de Graaf'], Site: ['Stationsplein 4 in Utrecht'], Wall: ['glazen systeemwand van 12 m, hoogte 3,0 m'], Glass: ['Enkel glas, 10 mm'], Folie: ['mat folie op ooghoogte'], Wanted: ['Oplevering in maart'], Doors: ['met 4 deuren', 'de deurstaat toont 5 deuren'] };
-function markedMail(body, src, on) { let h = esc(body); Object.entries(src).forEach(([f, ss]) => ss.forEach(x => { const e = esc(x); h = h.replace(e, `<mark class="src${on === f ? ' on' : ''}" data-f="${f}" title="${f}">${e}</mark>`); })); return h; }
+const SRC7 = { Customer: ['De Graaf Interieurbouw'], Contact: ['Marloes de Graaf'], Site: ['Stationsplein 4 in Utrecht'], Wall: ['glazen systeemwand van 12 m, hoogte 3,0 m'], Glass: ['Enkel glas, 10 mm'], Film: ['mat folie op ooghoogte'], Wanted: ['Oplevering in maart'], Doors: ['met 4 deuren', 'de deurstaat toont 5 deuren'] };
+function markedMail(body, src, on) { let h = esc(body); Object.entries(src).forEach(([f, ss]) => ss.forEach(x => { const e = esc(tx(x)); h = h.replace(e, `<mark class="src${on === f ? ' on' : ''}" data-f="${f}" title="${f}">${e}</mark>`); })); return h; }
 V.request = () => {
   const on = ST.srcField;
-  const fields = [['Doors', ST.doors ? ST.doors + ', you chose' : '4 or 5?', ST.doors ? 'mine' : 'Conflict'], ['Category', catOf('P2611-013'), 'cat'], ...[['Customer', 'De Graaf Interieurbouw'], ['Contact', 'Marloes de Graaf'], ['Site', 'Stationsplein 4, Utrecht'], ['Wall', '12 m, h 3000 mm'], ['Glass', 'Enkel glas, 10 mm'], ['Folie', 'Matte, eye level'], ['Wanted', 'March, week 11']].map(([f, d]) => [f, ST.req[f] ?? d, ST.req[f] !== undefined ? 'mine' : ''])];
+  const fields = [['Doors', ST.doors ? ST.doors + ', you chose' : '4 or 5?', ST.doors ? 'mine' : 'Conflict'], ['Category', catOf('P2611-013'), 'cat'], ...[['Customer', 'De Graaf Interieurbouw'], ['Contact', 'Marloes de Graaf'], ['Site', 'Stationsplein 4, Utrecht'], ['Wall', '12 m, h 3000 mm'], ['Glass', 'Enkel glas, 10 mm'], ['Film', 'Matte, eye level'], ['Wanted', 'March, week 11']].map(([f, d]) => [f, ST.req[f] ?? d, ST.req[f] !== undefined ? 'mine' : ''])];
   const srcBtn = f => SRC7[f] ? `<button class="srcbtn${on === f ? ' on' : ''}" data-do="src" data-v="${f}" aria-pressed="${on === f}" title="Show the sentence in the mail">✦ ${on === f ? 'In the mail' : 'Source'}</button>` : '';
   const note = (f, x) => x === 'cat' ? `<span class="srcnote">agent's guess</span><button class="srcbtn" data-do="modal" data-v="category" data-id="P2611-013">Change</button>` : x === 'mine' ? `<span class="srcnote">changed by you</span>${srcBtn(f)}` : srcBtn(f);
   const closed = ST.withdrawn;
   return { work: `${crumb('P2611-013')}<h1>De Graaf: Kantoorverdieping Utrecht</h1><p class="sub">Request P2611-013, from mail 23 Nov</p>${jobSteps('P2611-013', 0)}
   ${closed ? `<div class="sysban" role="status"><i aria-hidden="true"></i><span><b>Withdrawn today.</b> ${esc(closed)}. The job is closed; nothing was sent.</span><button class="btn2 inline" data-do="unwithdraw">Reopen</button></div>` : ''}
-  <div class="split reqsplit"><div><div class="lab">The mail <span class="count">2 files</span></div><article class="mail srcmail" id="srcmail"><p class="mailhead"><b>Daan Verhoeven (verkoop)</b><small>23 Nov, forward from Marloes de Graaf</small></p><pre>${markedMail(MAILS.d7.body, SRC7, on)}</pre><p class="chips"><span class="chip">${ic('attach')}plattegrond.pdf</span><span class="chip">${ic('attach')}deurstaat.pdf</span></p></article></div>
+  <div class="split reqsplit"><div><div class="lab">The mail <span class="count">2 files</span></div><article class="mail srcmail" id="srcmail"><p class="mailhead"><b>Daan Verhoeven (verkoop)</b><small>23 Nov, forward from Marloes de Graaf</small></p><pre>${markedMail(MAILS.d7.body, SRC7, on)}</pre><p class="chips"><span class="chip">${ic('attach')}${tx('plattegrond.pdf')}</span><span class="chip">${ic('attach')}${tx('deurstaat.pdf')}</span></p></article></div>
   <div><div class="lab">What the agent read <span class="count">${fields.length}</span></div><div class="rows">${fields.map(([f, v, x]) => `<div class="row kvrow${x === 'Conflict' ? ' warn' : ''}${on === f ? ' srcon' : ''}" style="cursor:default"><span class="k">${f}</span><span class="nl"><b>${x === 'cat' ? esc(v) : f === 'Doors' ? ed('req|Doors', ST.doors || '', esc(v)) : ed('req|' + f, v)}</b>${x === 'Conflict' ? tagHtml(x) : ''}</span>${note(f, x)}</div>`).join('')}</div>
   ${closed ? '' : `<p class="state"><a href="#" data-do="modal" data-v="withdraw">The customer withdrew this request</a></p>`}</div></div>`,
   rail: closed ? { facts: head('De Graaf: request closed', 'Withdrawn: ' + esc(closed)), ...toNext() } : railFor('d7', true) };
@@ -331,7 +384,8 @@ function jobState(p) {
     case 'P2610-004': return { stage: 'Invoiced, 13 days overdue', tag: 'Overdue', go: () => { ST.sel.invoices = 'F2610-004'; go('#/invoices'); }, open: true };
     case 'P2610-003': return { stage: 'Paid 7 Nov', go: () => go('#/invoices'), open: false };
     case 'P2610-006': return { stage: 'Lost, they chose a cheaper supplier', go: () => go('#/quote/O2610-006'), open: false };
-    default: return p.paid ? { stage: 'Paid ' + p.paid, go: () => go('#/invoices'), open: false } : { stage: '–', open: true };
+    default: if (p.made) return { stage: START[p.made.start][1] + ', made today', tag: 'New', go: () => go('#/project/' + p.id), open: true };
+      return p.paid ? { stage: 'Paid ' + p.paid, go: () => go('#/invoices'), open: false } : { stage: '–', open: true };
   }
 }
 function projectsList() {
@@ -342,7 +396,7 @@ function projectsList() {
   const sel = all.length ? pick('projects', all.map(x => x.p.id)) : null, cur = all.find(x => x.p.id === sel);
   const line = x => row('projects', x.p.id, `${shortName(x.p.customer)}: ${x.p.name} | ${x.s.stage} | ${baseOf(x.p.id)}`, x.s.tag || '', '', URGENT.includes(x.s.tag), catOf(x.p.id));
   const cats = ['All', ...CATS].map(c => [c, c === 'All' ? D.projects.length + OLD.length : [...D.projects, ...OLD].filter(p => catOf(p.id) === c).length]);
-  const work = `<h1>Projects</h1>
+  const work = `<div class="titlebar"><h1>Projects</h1><button class="btn2" data-do="newjob" title="New job (N)">${ic('plus')}New job</button></div>
     <div class="tabs">${cats.map(([c, n]) => `<button data-do="projcat" data-v="${c}" aria-pressed="${ST.projCat === c}">${c}<span class="count">${n}</span></button>`).join('')}</div>
     ${tools('projects')}
     <div class="lab">Open <span class="count">${openJobs.length}</span></div><div class="rows">${openJobs.map(line).join('') || '<p class="empty">No open job in this category.</p>'}</div>
@@ -372,7 +426,7 @@ function quotesList() {
     decide: cur.status === 'Sent' ? `<div class="alt-acts"><button class="btn2" data-do="modal" data-v="lost" data-id="${cur.id}">Mark as lost</button>${late ? '' : `<button class="btn2" data-do="qremind" data-v="${cur.id}">Send a reminder</button>`}</div>` : '',
     ...(late ? { label: 'Send the reminder', enabled: true, hint: 'To ' + esc(Q[cur.id].client.email) + '. Undo for 10 s.', run: () => qRemind(cur.id) } : { label: 'Open the quote', enabled: true, hint: '', run: () => go('#/quote/' + cur.id) }) } : { facts: '', label: 'Nothing to open', enabled: false }, list: 'quotes' };
 }
-const money = (c, missing) => { const t = total(c), cost = costOf(c), plus = missing ? ' + folie' : '';
+const money = (c, missing) => { const t = total(c), cost = costOf(c), plus = missing ? ' + film' : '';
   return kv('Total excl. VAT', eur(t) + plus)
     + kv('Cost', eur(cost) + plus) + kv('Margin', `${eur(t - cost)}, ${(t ? (t - cost) / t * 100 : 0).toFixed(1)} %`, missing ? 'priced lines only' : ''); };
 V.calc = () => {
@@ -380,39 +434,41 @@ V.calc = () => {
   return { work: `${crumb('P2611-013')}<h1>De Graaf: Kantoorverdieping</h1><p class="sub">Calculation C2611-013, R1, ${ST.doors || 4} doors</p>${jobSteps('P2611-013', 1)}${linesTable(c, true)}`,
     /* The money in plain lines (no boxes): cost, margin, VAT, totals. Until the folie has a price,
        the lines say "+ folie" and the margin is for the priced lines only. */
-    rail: { facts: head('De Graaf: calculation', `<span data-live="final">${missing ? 'Not final: the folie has no price yet' : 'Priced from Articles'}</span>`) + money(c, missing),
-      decide: `<div class="ask">Matte folie is not in the catalogue.<label class="field">Cost per m1 (12 m1)<input id="folie" inputmode="decimal" placeholder="€ 0.00" value="${esc(ST.folie)}" autocomplete="off"></label>
+    rail: { facts: head('De Graaf: calculation', `<span data-live="final">${missing ? 'Not final: the film has no price yet' : 'Priced from Articles'}</span>`) + money(c, missing),
+      decide: `<div class="ask">Matte film is not in the catalogue.<label class="field">Cost per m1 (12 m1)<input id="folie" inputmode="decimal" placeholder="€ 0.00" value="${esc(ST.folie)}" autocomplete="off"></label>
         <label class="check"><input type="checkbox" id="saveart" ${ST.saveArt ? 'checked' : ''}> Also save to Articles</label></div>`,
-      label: missing ? 'Add the folie price first' : 'Make quote', enabled: !missing, hint: missing ? '' : 'Opens quote O2611-013. Nothing is sent.', live: true,
+      label: missing ? 'Add the film price first' : 'Make quote', enabled: !missing, hint: missing ? '' : 'Opens quote O2611-013. Nothing is sent.', live: true,
       run: () => { const f = parseFloat(String(ST.folie).replace(',', '.'));
         if (ST.saveArt && !D.articles.some(a => a.code === 'FO-MAT-01')) D.articles.push({ code: 'FO-MAT-01', key: 'folie', name: 'Matte folie, band op ooghoogte', desc: 'Matte folie, band op ooghoogte', group: 'Folie', unit: 'm1', cost: f, margin: 20, source: 'Own team', supplier: '', added: '23 Nov, from C2611-013' });
         ST.quoteMade = true; go('#/quote/O2611-013'); } }, focus: '#folie' };
 };
 V.quote = id => {
   if (!id) return quotesList();
-  const mine = id === 'O2611-013', q = mine ? { ...calcDeGraaf(), id, client: { company: 'De Graaf Interieurbouw', attn: 'Mevr. M. de Graaf', address: 'Stationsplein 4, Utrecht' }, project_info: { desc: 'Kantoorverdieping', delivery: 'Stationsplein 4, Utrecht' }, date: '2026-11-23', valid: '2026-12-23' } : Q[id];
+  const mine = id === 'O2611-013', q = mine ? { ...calcDeGraaf(), id, client: { company: 'De Graaf Interieurbouw', attn: tx('Mevr. M. de Graaf'), address: 'Stationsplein 4, Utrecht' }, project_info: { desc: tx('Kantoorverdieping'), delivery: 'Stationsplein 4, Utrecht' }, date: '2026-11-23', valid: '2026-12-23' } : Q[id];
   const sent = mine ? ST.quoteSent : (q.status !== 'To verify' && q.status !== 'Draft');
   const rail = id === 'O2611-009' && !sent ? railFor('q010', true) : null;
   const changed = l => id === 'O2611-009' && l.qty === 9 ? 'was 8' : '';
-  const noAddr = q.client.address === 'Onbekend';
-  const doc = `<div class="doc"><div class="head"><div><b>Uniframe Systems</b><br>Terborg</div><div style="text-align:right"><b>Offerte ${esc(q.id)}</b><br>${day(q.date)}, geldig tot ${day(q.valid)}</div></div>
-    <div>${esc(q.client.company)}<br>${esc(q.client.attn)}<br>${noAddr ? '<mark class="gap">Address missing</mark>' : esc(q.client.address)}</div><p>Project: ${esc(q.project_info.desc)}, ${esc(q.project_info.delivery)}</p>
+  const noAddr = ['Onbekend', 'Unknown'].includes(q.client.address);
+  const doc = `<div class="doc"><div class="head"><div><b>Uniframe Systems</b><br>Terborg</div><div style="text-align:right"><b>${nlen('Offerte', 'Quote')} ${esc(q.id)}</b><br>${day(q.date)}, ${nlen('geldig tot', 'valid until')} ${day(q.valid)}</div></div>
+    <div>${esc(q.client.company)}<br>${esc(q.client.attn)}<br>${noAddr ? `<mark class="gap">${nlen('Adres ontbreekt', 'Address missing')}</mark>` : esc(q.client.address)}</div><p>Project: ${esc(q.project_info.desc)}, ${esc(q.project_info.delivery)}</p>
     ${q.chapters.map(c => `<h3>${esc(c.title)}</h3><table>${c.lines.map(l => `<tr class="${changed(l) || (l.hint && !l.cost) ? 'chg' : ''}"><td>${esc(l.desc)}${changed(l) ? ` <span class="tag">${changed(l)}</span>` : ''}${l.hint && !l.cost ? ' <span class="tag urgent">no price</span>' : ''}</td><td class="num">${!sent ? ed(mine ? `calc|${q.chapters.indexOf(c)}|${c.lines.indexOf(l)}|qty` : `q|${id}|${q.chapters.indexOf(c)}|${c.lines.indexOf(l)}|qty`, l.qty) : l.qty} ${l.unit}</td><td class="num">${eur(l.qty * sale(l))}</td></tr>`).join('')}</table>`).join('')}
-    <table style="margin-top:14px"><tr class="total"><td>Totaal excl. btw</td><td class="num">${eur(total(q))}</td></tr><tr><td>Btw 21 %</td><td class="num">${eur(total(q) * .21)}</td></tr><tr class="total"><td>Totaal incl. btw</td><td class="num">${eur(total(q) * 1.21)}</td></tr></table></div>`;
+    <table style="margin-top:14px"><tr class="total"><td>${nlen('Totaal excl. btw', 'Total excl. VAT')}</td><td class="num">${eur(total(q))}</td></tr><tr><td>${nlen('Btw 21 %', 'VAT 21 %')}</td><td class="num">${eur(total(q) * .21)}</td></tr><tr class="total"><td>${nlen('Totaal incl. btw', 'Total incl. VAT')}</td><td class="num">${eur(total(q) * 1.21)}</td></tr></table></div>`;
   const to = mine ? 'Marloes de Graaf <marloes@degraaf-interieur.nl>' : `${q.client.attn} <${q.client.email}>`;
-  const hello = mine ? 'Beste Marloes,' : (q.client.salutation || '').split(',').slice(-2, -1)[0]?.trim() + ',';
+  const hello = mine ? tx('Beste Marloes,') : (q.client.salutation || '').split(',').slice(-2, -1)[0]?.trim() + ',';
   const name = q.client.company.replace(' Interieurbouw', '').replace('Bouwbedrijf ', '');
   return { work: `${crumb(pidOf(id))}<h1>${esc(name)}: ${esc(q.project_info.desc)}</h1><p class="sub">Quote ${esc(q.id)}, ${sent ? 'sent' : 'not sent yet'}${id === 'O2611-009' ? ', changed lines are marked' : ''}</p>${jobSteps(pidOf(id), 2)}${doc}`,
     rail: rail || (sent ? { facts: head(esc(name) + ': quote sent', `Sent to ${esc(to)}. A copy is in your Gmail sent mail.`) + (q.lost ? kv('Lost', esc(q.lost)) : ''), decide: !mine && q.status === 'Sent' ? `<div class="alt-acts"><button class="btn2" data-do="modal" data-v="lost" data-id="${id}">Mark as lost</button><button class="btn2" data-do="qremind" data-v="${id}">Send a reminder</button></div>` : '', ...toNext() } : {
       facts: head(esc(name) + ': quote', 'Quote ' + esc(q.id)) + kv('Total excl. VAT', eur(total(q))) + kv('Margin', marginOf(q).toFixed(1) + ' %'),
       decide: `<label class="field">To<input value="${esc(to)}"></label><label class="field">Message<textarea>${esc(hello)}
 
-Hierbij onze offerte voor ${mine ? `de glazen systeemwand met ${ST.doors || 4} deuren aan het Stationsplein 4. Oplevering in week 11` : esc(q.project_info.desc)}.
+${nlen(`Hierbij onze offerte voor ${mine ? `de glazen systeemwand met ${ST.doors || 4} deuren aan het Stationsplein 4. Oplevering in week 11` : esc(q.project_info.desc)}.
 
-Met vriendelijke groet,
+Met vriendelijke groet,`, `Please find our quote attached for ${mine ? `the glass partition wall with ${ST.doors || 4} doors at Stationsplein 4. Handover in week 11` : esc(q.project_info.desc)}.
+
+Kind regards,`)}
 Arjan Laninga</textarea></label>`,
       label: 'Approve and send', enabled: true, hint: `Offerte ${esc(q.id)}.pdf attached. Undo for 10 s.`,
-      run: () => { sendMail(to.replace(/.*<|>/g, ''), 'Offerte ' + q.id + ', ' + q.project_info.desc, ($('.rail textarea') || {}).value || '', ['Offerte ' + q.id + '.pdf']); if (mine) { ST.quoteSent = true; ST.done.d7 = true; } else { q.status = 'Sent'; if (id === 'O2611-009') ST.done.q010 = true; } toast('Quote ' + q.id + ' sent', () => { if (mine) { ST.quoteSent = false; delete ST.done.d7; } else q.status = 'To verify'; }); } }) };
+      run: () => { sendMail(to.replace(/.*<|>/g, ''), nlen('Offerte ', 'Quote ') + q.id + ', ' + q.project_info.desc, ($('.rail textarea') || {}).value || '', [tx('Offerte ' + q.id + '.pdf')]); if (mine) { ST.quoteSent = true; ST.done.d7 = true; } else { q.status = 'Sent'; if (id === 'O2611-009') ST.done.q010 = true; } toast('Quote ' + q.id + ' sent', () => { if (mine) { ST.quoteSent = false; delete ST.done.d7; } else q.status = 'To verify'; }); } }) };
 };
 V.order = () => {
   const o = ST.order || orderHoekstra(), wk = ST.week[o.id] || 6, placed = ST.pos.some(p => p.order === o.id);
@@ -424,22 +480,22 @@ V.order = () => {
     rail: { facts: head('Hoekstra: order ' + os.kind.toLowerCase(), os.effects.join(' ')), ...toNext() } };
   return { work: `${crumb('P2611-007')}<div class="titlebar"><h1>Hoekstra: ${o.name}</h1><span class="acts"><button class="btn2" data-do="modal" data-v="ordx" data-id="change">Change</button><button class="btn2" data-do="modal" data-v="ordx" data-id="Paused">Pause</button><button class="btn2" data-do="modal" data-v="ordx" data-id="Cancelled">Cancel order</button></span></div><p class="sub">Order ${o.id}, from quote ${o.quote} + 2 doors</p>${jobSteps('P2611-007', 3)}
     <table><thead><tr><th>Line</th><th class="num">Quantity</th><th>Supplier</th></tr></thead><tbody>${flat(o).map((l, i) => `<tr class="${l.supplier === 'Own team' ? 'own' : ''}"><td>${esc(l.desc)}${l.note ? ` <span class="tag">${l.note}</span>` : ''}</td><td class="num">${placed ? l.qty : ed(`ord|${i}|qty`, l.qty)} ${l.unit}</td><td>${l.supplier === 'Own team' ? 'Own team, no order' : placed ? esc(l.supplier) : ed(`ord|${i}|supplier`, l.supplier)}</td></tr>`).join('')}</tbody></table>
-    <div class="lab">Notes from the customer</div><p style="margin:0">"Start februari" and "graag 2 deuren extra" <small>(phone 28 Oct, mail 23 Nov)</small></p>`,
+    <div class="lab">Notes from the customer</div><p style="margin:0">${nlen('"Start februari" en "graag 2 deuren extra"', '"Start in February" and "please add 2 extra doors"')} <small>(phone 28 Oct, mail 23 Nov)</small></p>`,
     rail: placed ? { facts: head('Hoekstra: ordered', 'The agent chases late suppliers and logs it.') + Object.keys(sup).map(s => kv(esc(s), 'sent')).join(''), ...toNext() } : {
       facts: head('Hoekstra: supplier orders', Object.keys(sup).length + ' mails, one per supplier') + Object.entries(sup).map(([s, ls]) => kv(esc(s), ls.map(l => l.qty + ' ' + l.unit).join(', '), D.supplierMail[s])).join(''),
       decide: `<div class="ask">Which week? The customer wants February.${seg('week', [5, 6, 7].map(w => [w, `Week ${w}<small>${load[w]} % full</small>`]), wk)}</div>`,
       label: `Order materials from ${Object.keys(sup).length} suppliers`, enabled: true, hint: `Sent from arjan@uniframe.nl, delivery week ${wk}`,
-      run: () => { Object.keys(sup).forEach(s => { ST.pos.push({ order: o.id, supplier: s }); sendMail(D.supplierMail[s] || s, 'Inkooporder ' + o.id + ', levering week ' + wk, 'Goedendag,\n\nIn de bijlage onze inkooporder voor week ' + wk + '.\n\nMet vriendelijke groet,\nArjan Laninga', ['Inkooporder ' + o.id + '.pdf']); }); ST.done.d8 = true; toast(Object.keys(sup).length + ' supplier orders sent', () => { ST.pos = ST.pos.filter(p => p.order !== o.id); delete ST.done.d8; }); } } };
+      run: () => { Object.keys(sup).forEach(s => { ST.pos.push({ order: o.id, supplier: s }); sendMail(D.supplierMail[s] || s, nlen('Inkooporder ' + o.id + ', levering week ' + wk, 'Purchase order ' + o.id + ', delivery week ' + wk), nlen('Goedendag,\n\nIn de bijlage onze inkooporder voor week ' + wk + '.\n\nMet vriendelijke groet,\nArjan Laninga', 'Good day,\n\nPlease find our purchase order for week ' + wk + ' attached.\n\nKind regards,\nArjan Laninga'), [tx('Inkooporder ' + o.id + '.pdf')]); }); ST.done.d8 = true; toast(Object.keys(sup).length + ' supplier orders sent', () => { ST.pos = ST.pos.filter(p => p.order !== o.id); delete ST.done.d8; }); } } };
 };
 V.project = id => {
   if (!id) return projectsList();
-  const j = jobOf(id), notes = [...j.notes, ...(ST.notes[id] || [])], files = [...j.files, ...(ST.files[id] || [])];
+  const j0 = jobOf(id), j = { ...j0, docs: [...j0.docs, ...(ST.extraDocs[id] || [])] }, notes = [...j.notes, ...(ST.notes[id] || [])], files = [...j.files, ...(ST.files[id] || [])];
   const docRow = ([a, n, st, h, d]) => `<tr${h ? ` data-go="${h}" style="cursor:pointer"` : ''}><td>${a}</td><td>${n}</td><td>${st}${d === 'open' ? ' <span class="tag">open</span>' : ''}</td></tr>`;
-  const work = `<nav class="back crumb" aria-label="Where you are"><a href="#/project">Projects</a></nav><h1>${esc(j.name)}</h1><p class="sub">Job ${baseOf(id)}, ${esc(j.sub)}</p>${stepper(j.cur, j.links, {}, j.cur, true)}
+  const work = `<nav class="back crumb" aria-label="Where you are"><a href="#/project">Projects</a></nav><h1>${esc(j.name)}</h1><p class="sub">Job ${baseOf(id)}, ${esc(j.sub)}</p>${stepper(j.cur, j.links, {}, j.cur, true, j.from || 0)}
     <div class="lab">Documents <span class="count">${j.docs.length}</span></div>${j.docs.length ? `<table class="chain"><thead><tr><th>Document</th><th>Number</th><th>Status</th></tr></thead><tbody>${(() => { const done = j.docs.filter(x => x[4] === 'done'), fold = done.length > 2 && !ST.showDone[id]; return (fold ? j.docs.filter(x => x[4] !== 'done') : j.docs).map(docRow).join('') + (done.length > 2 ? `<tr class="foldrow"><td colspan="3"><a href="#" data-do="showdone" data-v="${id}">${fold ? `${done.length} finished documents: show` : 'Hide finished documents'}</a></td></tr>` : ''); })()}</tbody></table>` : '<div class="rows"><p class="empty">No documents yet. They appear here as the job moves on.</p></div>'}
     <div class="jobgrid"><div>
-      <div class="lab">Notes <span class="count">${notes.length}</span><button class="btn2 inline" data-do="modal" data-v="note" data-id="${id}">${ic('plus')}Note</button></div><div class="rows">${notes.map(([who, step, t]) => `<div class="row note" style="cursor:default"><span class="two"><span class="nl"><b>${esc(who)}</b><span class="steptag">${esc(step)}</span></span><span>${esc(t)}</span></span></div>`).join('') || '<p class="empty">No notes. Add what you heard on the phone or saw on site.</p>'}</div>
-      <div class="lab">Files <span class="count">${files.length}</span><label class="btn2 inline file">${ic('plus')}File<input type="file" id="jobfile" data-id="${id}" hidden></label></div><div class="rows">${files.map(([f, step, from]) => `<div class="row" style="cursor:default"><span class="nl">${ic('attach')}<b>${esc(f)}</b><span class="steptag">${esc(step)}</span></span><span class="meta">${esc(from)}</span></div>`).join('') || '<p class="empty">No files yet.</p>'}</div>
+      <div class="lab">Notes <span class="count">${notes.length}</span><button class="btn2 inline" data-do="modal" data-v="note" data-id="${id}">${ic('plus')}Note</button></div><div class="rows">${notes.map(([who, step, t]) => `<div class="row note" style="cursor:default"><span class="two"><span class="nl"><b>${esc(who)}</b><span class="steptag">${esc(step)}</span></span><span>${esc(tx(t))}</span></span></div>`).join('') || '<p class="empty">No notes. Add what you heard on the phone or saw on site.</p>'}</div>
+      <div class="lab">Files <span class="count">${files.length}</span><label class="btn2 inline file">${ic('plus')}File<input type="file" id="jobfile" data-id="${id}" hidden></label></div><div class="rows">${files.map(([f, step, from]) => `<div class="row" style="cursor:default"><span class="nl">${ic('attach')}<b>${esc(tx(f))}</b><span class="steptag">${esc(step)}</span></span><span class="meta">${esc(from)}</span></div>`).join('') || '<p class="empty">No files yet.</p>'}</div>
     </div><div>
       <div class="lab">Activity <span class="count">${j.log.length}</span></div><div class="rows">${j.log.map(([when, t]) => `<div class="row" style="cursor:default"><span>${esc(t)}</span><span class="meta">${esc(when)}</span></div>`).join('')}</div>
     </div></div>`;
@@ -458,7 +514,7 @@ V.purchasing = () => {
 };
 V.planning = () => {
   const moved = ST.week['V2611-001'] === 51;
-  const lines = [{ id: 'pl1', who: 'Bentacera', desc: 'Systeemwand dicht 16 m1', ref: 'V2611-001', week: ST.week['V2611-001'], risk: moved ? 'moved to week 51' : 'glass late: week 51?' }, { id: 'pl2', who: 'Wallsz', desc: 'Systeemwand dicht 28 m1', ref: 'O2611-009, if accepted', week: ST.planWeek.pl2 }, { id: 'pl3', who: 'De Graaf', desc: 'Matte folie 12 m1', ref: 'O2611-013, if accepted', week: ST.planWeek.pl3 }];
+  const lines = [{ id: 'pl1', who: 'Bentacera', desc: tx('Systeemwand dicht 16 m1'), ref: 'V2611-001', week: ST.week['V2611-001'], risk: moved ? 'moved to week 51' : 'glass late: week 51?' }, { id: 'pl2', who: 'Wallsz', desc: tx('Systeemwand dicht 28 m1'), ref: 'O2611-009, if accepted', week: ST.planWeek.pl2 }, { id: 'pl3', who: 'De Graaf', desc: tx('Matte folie 12 m1'), ref: 'O2611-013, if accepted', week: ST.planWeek.pl3 }];
   const sel = pick('planning', lines.map(l => l.id)), L = lines.find(l => l.id === sel), s = ST.plan[sel];
   const BOOK = { 48: 96, 49: 66, 50: 114, 51: moved ? 84 : 54, 52: 24 };   /* hours booked from the planned order lines */
   const bars = Object.entries(BOOK).map(([w, h]) => [+w, Math.round(h / ST.cap * 100)]);
@@ -471,7 +527,7 @@ V.planning = () => {
 };
 V.delivery = () => {
   const q = Q['O2611-002'], p = D.projects.find(x => x.id === 'P2611-002');
-  const st = l => /Stalen/.test(l.desc) ? (ST.allIn ? '✓ in, 2 Dec' : 'arrives 2 Dec, Metaalwerk') : /Montage/.test(l.desc) ? 'own team' : '✓ in';
+  const st = l => /Stalen|Steel/.test(l.desc) ? (ST.allIn ? '✓ in, 2 Dec' : 'arrives 2 Dec, Metaalwerk') : /Montage|Installation/.test(l.desc) ? 'own team' : '✓ in';
   const missing = flat(q).filter(l => /arrives/.test(st(l))).length;
   const stepI = ST.delivered ? 5 : 4;
   const facts3 = kv('Address', esc(p.site)) + kv('Contact', esc(p.contact), 'no phone on file') + kv('Time window and driver', ed('del|window', ST.delWin, ST.delWin ? esc(ST.delWin) : 'Not set'), ST.delWin ? '' : 'ask Joost', !ST.delWin);
@@ -505,7 +561,7 @@ V.relations = () => {
   const list = D.relations.filter(r => (f === 'All' || r.kind + 's' === f) && (!qq || [r.name, r.contact, r.city, r.email].join(' ').toLowerCase().includes(qq)));
   const sel = list.length ? pick('relations', list.map(r => r.name)) : null, r = D.relations.find(x => x.name === sel);
   const nk = k => D.relations.filter(r => k === 'All' || r.kind + 's' === k).length;
-  const work = `<h1>Customers and suppliers</h1>
+  const work = `<div class="titlebar"><h1>Customers and suppliers</h1><button class="btn2" data-do="newcust">${ic('plus')}New customer or supplier</button></div>
     <div class="tabs">${['All', 'Customers', 'Suppliers'].map(k => `<button data-do="relfilter" data-v="${k}" aria-pressed="${f === k}">${k}<span class="count">${nk(k)}</span></button>`).join('')}</div>
     ${tools('relations')}
     <div class="rows">${list.map(x => row('relations', x.name, `${x.name} | ${x.contact}, ${x.city}`, D.invoices.some(i => isOverdue(i) && custOfOrder(i.order).customer === x.name) ? 'Overdue' : '', f === 'All' && x.kind === 'Supplier' ? 'Supplier' : '')).join('') || '<p class="empty">No match. Try a city or part of a name.</p>'}</div>`;
@@ -519,18 +575,30 @@ V.relations = () => {
       + openQ.map(q => kv('Open quote, ' + q.id, eur(total(q)))).join('')
       + (jobs.length ? kv('Jobs', jobs.map(j => esc(j.name)).join(', '), jobs.map(j => j.id).join(', ')) : ''),
       label: r.kind === 'Customer' ? 'New request' : 'New purchase', enabled: true,
-      hint: r.kind === 'Customer' ? 'Opens a new mail to ' + r.contact : 'To ' + r.email, run: () => { ST.modal = { kind: 'compose', to: r.email, subject: r.kind === 'Customer' ? 'Nieuwe aanvraag' : 'Inkooporder' }; } }, list: 'relations' };
+      hint: r.kind === 'Customer' ? 'Opens a new mail to ' + r.contact : 'To ' + r.email, run: () => { ST.modal = { kind: 'compose', to: r.email, subject: tx(r.kind === 'Customer' ? 'Nieuwe aanvraag' : 'Inkooporder') }; } }, list: 'relations' };
 };
+const GROUPS = { Systeemwanden: 'Partition walls', Kozijnen: 'Frames', Deuren: 'Doors', Glas: 'Glass', Beslag: 'Hardware', Folie: 'Film', Montage: 'Installation', Transport: 'Transport' };
+const grpOf = a => GROUPS[a.group] || a.group || 'Other';
+/* every column head sorts: text A to Z first, numbers high to low first; a second click turns it round */
+const ART_COLS = [['code', 'Code', x => x.code], ['name', 'Article', x => x.name], ['group', 'Category', grpOf], ['src', 'Source', x => x.supplier || x.source], ['unit', 'Unit', x => x.unit], ['cost', 'Cost', x => x.cost, 1], ['margin', 'Margin', x => x.margin, 1]];
+const artSort = () => { const [k = 'code', d = '1'] = String(ST.sort.articles && ST.sort.articles !== 'default' ? ST.sort.articles : 'code:1').split(':'); return { k, dir: +d || 1 }; };
+const artSortLabel = () => { const s = artSort(), c = ART_COLS.find(x => x[0] === s.k) || ART_COLS[0]; return c[1] + (c[3] ? (s.dir < 0 ? ', high to low' : ', low to high') : (s.dir < 0 ? ', Z to A' : ', A to Z')); };
 V.articles = () => {
-  const qq = ST.artQ.toLowerCase(), list = D.articles.filter(x => !qq || [x.code, x.name, x.supplier, x.source, x.group].join(' ').toLowerCase().includes(qq));
+  const qq = ST.artQ.toLowerCase(), cat = ST.artCat || 'All', s = artSort(), col = ART_COLS.find(c => c[0] === s.k) || ART_COLS[0];
+  const groups = [...new Set(D.articles.map(grpOf))];
+  const list = D.articles.filter(x => !qq || [x.code, x.name, x.supplier, x.source, x.group, grpOf(x)].join(' ').toLowerCase().includes(qq)).filter(x => cat === 'All' || grpOf(x) === cat)
+    .slice().sort((a, b) => (col[3] ? col[2](a) - col[2](b) : String(col[2](a)).localeCompare(String(col[2](b)))) * s.dir);
   const sel = list.length ? pick('articles', list.map(a => a.code)) : null, a = D.articles.find(x => x.code === sel);
-  const work = `<div class="titlebar"><h1>Articles</h1><button class="btn2" data-do="modal" data-v="article">${ic('plus')}Add article</button></div><p class="sub">Prices used in every calculation</p>
+  const th = ([k, t, , num]) => { const on = s.k === k, next = on ? -s.dir : (num ? -1 : 1);
+    return `<th class="${num ? 'num' : ''}" aria-sort="${on ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="th${on ? ' on' : ''}" data-do="sortby" data-v="articles:${k}:${next}" title="Sort by ${t.toLowerCase()}">${t}<span class="arr" aria-hidden="true">${on ? (s.dir > 0 ? '↑' : '↓') : '↕'}</span></button></th>`; };
+  const work = `<div class="titlebar"><h1>Articles</h1><button class="btn2" data-do="modal" data-v="article">${ic('plus')}Add article</button></div><p class="sub">Prices used in every calculation. Click a column head to sort.</p>
+    <div class="tabs">${['All', ...groups].map(g => `<button data-do="artcat" data-v="${esc(g)}" aria-pressed="${cat === g}">${esc(g)}<span class="count">${g === 'All' ? D.articles.length : D.articles.filter(x => grpOf(x) === g).length}</span></button>`).join('')}</div>
     ${tools('articles')}
-    <table class="arts"><thead><tr><th>Code</th><th>${sortHead('articles')}</th><th>Source</th><th>Unit</th><th class="num">Cost</th><th class="num">Margin</th></tr></thead><tbody>
-    ${list.map(x => `<tr data-sel="articles" data-id="${x.code}" data-name="${esc(x.name)}" aria-selected="${x.code === sel}" style="cursor:pointer"><td>${x.code}</td><td>${ed(`art|${x.code}|name`, x.name)}</td><td>${esc(x.supplier || x.source)}</td><td>${ed(`art|${x.code}|unit`, x.unit)}</td><td class="num">${ed(`art|${x.code}|cost`, x.cost.toFixed(2), eur(x.cost))}</td><td class="num">${ed(`art|${x.code}|margin`, x.margin, x.margin + ' %')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No match. Try the supplier or a code like SW.</td></tr>'}</tbody></table>`;
+    <table class="arts"><thead><tr>${ART_COLS.map(th).join('')}</tr></thead><tbody>
+    ${list.map(x => `<tr data-sel="articles" data-id="${x.code}" data-name="${esc(x.name)}" aria-selected="${x.code === sel}" style="cursor:pointer"><td>${x.code}</td><td>${ed(`art|${x.code}|name`, x.name)}</td><td><span class="grp">${esc(grpOf(x))}</span></td><td>${esc(x.supplier || x.source)}</td><td>${ed(`art|${x.code}|unit`, x.unit)}</td><td class="num">${ed(`art|${x.code}|cost`, x.cost.toFixed(2), eur(x.cost))}</td><td class="num">${ed(`art|${x.code}|margin`, x.margin, x.margin + ' %')}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${cat === 'All' ? 'No match. Try the supplier or a code like SW.' : 'No match in ' + esc(cat) + '. Try All.'}</td></tr>`}</tbody></table>`;
   if (!a) return { work, rail: { facts: '<p class="empty">Nothing selected.</p>', label: 'Nothing to do', enabled: false }, list: 'articles' };
   return { work,
-    rail: { facts: head(esc(a.name), `${a.code}, ${esc(a.supplier || a.source)}`) + kv('Price date', a.added ? esc(a.added) : 'not recorded yet', '', !a.added),
+    rail: { facts: head(esc(a.name), `${a.code}, ${esc(a.supplier || a.source)}`) + kv('Category', esc(grpOf(a))) + kv('Price date', a.added ? esc(a.added) : 'not recorded yet', '', !a.added),
       decide: `<label class="field">Cost per ${a.unit}<input id="artcost" value="${a.cost.toFixed(2)}" inputmode="decimal"></label><label class="field">Margin %<input id="artmargin" value="${a.margin}" inputmode="decimal"></label>`,
       label: 'Save price', enabled: true, hint: 'New calculations only. Open ones keep their price.',
       run: () => { const old = [a.cost, a.margin, a.added]; a.cost = parseFloat($('#artcost').value) || a.cost; a.margin = parseFloat($('#artmargin').value) || a.margin; a.added = '23 Nov, by Arjan'; toast('Price saved for ' + a.code, () => { [a.cost, a.margin, a.added] = old; }); } }, list: 'articles' };
@@ -566,12 +634,18 @@ V.activity = () => {
 };
 V.settings = () => {
   const suggest = ST.power['Customer replies'] === 'Ask me first' && !ST.trustNo;
-  const ids = ['agent', 'mail', ...Object.keys(ST.power)], sel = pick('settings', ids), locked = sel === 'Quotes';
+  const ids = ['lang', 'agent', 'mail', ...Object.keys(ST.power)], sel = pick('settings', ids), locked = sel === 'Quotes';
   const sys = [['agent', `The agent | ${ST.agentOn ? 'working, last run 10:02, 14 mails read' : 'paused since ' + ST.pausedAt}`, ST.agentOn ? '' : 'Paused'], ['mail', `Mail | Gmail, arjan@uniframe.nl, ${ST.mailOn ? 'connected' : 'not connected since ' + ST.mailOffAt}`, ST.mailOn ? '' : 'Not connected']];
   const work = `<h1>Settings</h1>
+    <div class="lab">Language <span class="count">1</span></div><div class="rows">${row('settings', 'lang', `Language | ${ST.lang === 'nl' ? 'Nederlands' : 'English'}: screens, mails and documents`)}</div>
     <div class="lab">Agent and mail <span class="count">2</span></div><div class="rows">${sys.map(([id, t, tag]) => row('settings', id, t, tag)).join('')}</div>
     <div class="lab">What the agent may do <span class="count">${Object.keys(ST.power).length}</span></div><div class="rows">${Object.entries(ST.power).map(([k, v]) => row('settings', k, k, k === 'Quotes' ? 'set by owner' : k === 'Customer replies' && suggest ? 'Suggestion' : '', v)).join('')}</div>
     <div class="lab">Users <span class="count">2</span></div><div class="rows"><div class="row" style="cursor:default"><span class="two"><b>Joost</b><span>Owner, can change agent power</span></span></div><div class="row" style="cursor:default"><span class="two"><b>Arjan Laninga</b><span>Sales, quotes and orders</span></span></div></div>`;
+  if (sel === 'lang') { const nl = ST.lang === 'nl';
+    return { work, rail: { facts: head('Language', 'One switch for everything: menus, buttons, mails, drafts, quotes and articles.') + kv('Now', nl ? 'Nederlands' : 'English') + kv('Mails', nl ? 'shown as they arrived, in Dutch' : 'shown in English; the Dutch original stays saved'),
+      decide: `<div class="ask">Show the portal in${seg('lang', [['en', 'English'], ['nl', 'Nederlands']], ST.lang)}</div>`,
+      label: nl ? 'Switch everything to English' : 'Switch everything to Dutch', enabled: true, hint: 'Only for you. Mails you send go out in the language you see.',
+      run: () => { const v = nl ? 'en' : 'nl'; ST.lang = v; window.UF_I18N && window.UF_I18N.setLang(v); } }, list: 'settings' }; }
   if (sel === 'agent') return { work, rail: { facts: head('The agent', ST.agentOn ? 'Reads every mail, prepares work, and does alone only what the rules below allow.' : 'Paused. Mail still arrives; nothing is sorted or drafted.') + kv('Status', ST.agentOn ? 'Working' : 'Paused since ' + ST.pausedAt) + kv('Last run', '10:02', '14 mails read, 11 handled'),
     label: ST.agentOn ? 'Pause the agent' : 'Resume the agent', enabled: true, hint: ST.agentOn ? 'Everyone sees a banner on Today and Inbox while it is paused.' : 'It reads the mail that came in while it was paused.', run: () => { const on = !ST.agentOn, old = [ST.agentOn, ST.pausedAt]; ST.agentOn = on; ST.pausedAt = on ? '' : new Date().toTimeString().slice(0, 5); toast(on ? 'The agent is working again' : 'The agent is paused', () => { [ST.agentOn, ST.pausedAt] = old; }); } }, list: 'settings' };
   if (sel === 'mail') return { work, rail: { facts: head('Mail', 'Gmail, arjan@uniframe.nl. Copies of invoices go to the accountant.') + kv('Status', ST.mailOn ? 'Connected' : 'Not connected since ' + ST.mailOffAt),
@@ -606,13 +680,13 @@ const SORTS = {
   purchasing: [['default', 'Delivery date'], ['az', 'Supplier, A to Z'], ['za', 'Supplier, Z to A']],
   invoices: [['default', 'Due date'], ['amount', 'Amount, high to low'], ['az', 'Customer, A to Z']],
   relations: [['default', 'Customers first'], ['az', 'Name, A to Z'], ['za', 'Name, Z to A']],
-  articles: [['default', 'Code'], ['az', 'Article, A to Z'], ['za', 'Article, Z to A'], ['amount', 'Cost, high to low']],
+  articles: [['code:1', 'Code'], ['name:1', 'Article, A to Z'], ['name:-1', 'Article, Z to A'], ['cost:-1', 'Cost, high to low'], ['cost:1', 'Cost, low to high'], ['margin:-1', 'Margin, high to low']],
   activity: [['default', 'Newest first'], ['rev', 'Oldest first']],
   planning: [['default', 'Week'], ['az', 'Customer, A to Z']],
 };
 const PH = { today: 'Search in Today', inbox: 'Search mail', sent: 'Search sent mail', projects: 'Search customer, project or job number', quotes: 'Search quotes', purchasing: 'Search purchases', invoices: 'Search invoices', relations: 'Search name, city or e-mail', articles: 'Search code, article or supplier', activity: 'Search activity' };
 function tools(l) {
-  const so = SORTS[l], cur = so.find(x => x[0] === (ST.sort[l] || 'default')) || so[0];
+  const so = SORTS[l], cur = l === 'articles' ? (so.find(x => x[0] === (ST.sort.articles || 'code:1')) || [ST.sort.articles, artSortLabel()]) : so.find(x => x[0] === (ST.sort[l] || 'default')) || so[0];
   return `<div class="tools"><label class="search inlist">${ic('search')}<input id="q-${l}" value="${esc(ST.q[l] || '')}" placeholder="${PH[l]}" autocomplete="off" aria-label="${PH[l]}"></label>
     <div class="popwrap"><button class="btn2" data-do="pop" data-v="${l}:sort" aria-expanded="${ST.pop === l + ':sort'}">${ic('sort')}Sort: ${cur[1].charAt(0).toLowerCase() + cur[1].slice(1)}</button>${ST.pop === l + ':sort' ? `<div class="pop menu" role="menu">${so.map(([k, t]) => `<button role="menuitemradio" data-do="sortby" data-v="${l}:${k}" aria-pressed="${cur[0] === k}">${ic('check')}${t}</button>`).join('')}</div>` : ''}</div>
     <div class="popwrap"><button class="btn2" data-do="pop" data-v="${l}:filter" aria-expanded="${ST.pop === l + ':filter'}">${ic('filter')}Filter${ST.warnOnly[l] ? '<span class="count">1</span>' : ''}</button>${ST.pop === l + ':filter' ? `<div class="pop menu" role="menu"><button role="menuitemcheckbox" data-do="warnonly" data-v="${l}" aria-pressed="${!!ST.warnOnly[l]}">${ic('check')}Only rows with a warning</button></div>` : ''}</div></div>`;
@@ -639,7 +713,7 @@ function fieldLabels() { document.querySelectorAll('label.field').forEach(l => {
 
 /* ---------- top bar: shortcuts, user menu, new-mail notice ---------- */
 function topBar() {
-  $('#toppop').innerHTML = ST.pop === 'shortcuts' ? `<div class="pop keys-pop"><h3>Shortcuts</h3>${[['↑ ↓', 'Pick a row'], ['Enter', 'Main button'], ['← →', 'Choose an answer'], ['[ ]', 'Hide the side panels'], ['/', 'Search'], ['Esc', 'Close a pop-up']].map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('')}</div>`
+  $('#toppop').innerHTML = ST.pop === 'shortcuts' ? `<div class="pop keys-pop"><h3>Shortcuts</h3>${[['↑ ↓', 'Pick a row'], ['Enter', 'Main button'], ['← →', 'Choose an answer'], ['[ ]', 'Hide the side panels'], ['N', 'New job'], ['/', 'Search'], ['Esc', 'Close a pop-up']].map(([k, v]) => `<div><kbd>${k}</kbd>${v}</div>`).join('')}</div>`
     : ST.pop === 'user' ? `<div class="pop menu user-pop"><div class="me"><b>Arjan Laninga</b><small>Sales</small></div><div class="langsw" role="group" aria-label="Language"><span>Language</span><button data-do="lang" data-v="nl" aria-pressed="${ST.lang === 'nl'}">Nederlands</button><button data-do="lang" data-v="en" aria-pressed="${ST.lang === 'en'}">English</button></div><a href="#/settings" data-do="close">${ic('settings')}Settings</a><button data-do="modal" data-v="logout">${ic('back')}Log out</button></div>` : '';
   const n = ST.notice && Date.now() < ST.notice.until ? ST.notice : null;
   { let pl = $('#agentpill'); if (!pl) { pl = document.createElement('button'); pl.id = 'agentpill'; pl.className = 'topbtn pill'; pl.dataset.do = 'goagent'; document.querySelector('.topright').prepend(pl); }
@@ -649,20 +723,52 @@ function topBar() {
 }
 function refreshChrome() { const [, r = 'today', a] = location.hash.split('/'); side(r, a); topBar(); }
 
+/* Lookalike check: one shared word (4+ letters) with an existing relation, ignoring legal and trade words */
+const WORDS = s => String(s).toLowerCase().replace(/b\.?v\.?|bouwbedrijf|interieurbouw|interieur|groep|systems?|\W+/g, ' ').split(' ').filter(w => w.length >= 4);
+const looksLike = name => { const w = WORDS(name); if (!w.length) return null; return D.relations.find(r => r.name.toLowerCase() !== String(name).trim().toLowerCase() && WORDS(r.name).some(x => w.some(y => x.startsWith(y) || y.startsWith(x)))) || null; };
+const exists = name => D.relations.find(r => r.name.toLowerCase() === String(name).trim().toLowerCase());
+const lookHtml = (name, where) => { if (!name || !name.trim()) return ''; const ex = exists(name); if (ex) return `<p class="look bad">${esc(ex.name)} already exists. <button class="linkbtn" data-do="uselook" data-v="${esc(ex.name)}" data-id="${where}">Use it</button></p>`;
+  const l = looksLike(name); return l ? `<p class="look">Looks like <b>${esc(l.name)}</b>, ${esc(l.city || '')}. <button class="linkbtn" data-do="uselook" data-v="${esc(l.name)}" data-id="${where}">Use that one</button></p>` : ''; };
 /* ---------- pop-ups (brand C7: white, one 28 px curve, shadow) ---------- */
 const CONTACTS = () => D.relations.map(r => `<option value="${esc(r.email)}">${esc(r.contact)}, ${esc(r.name)}</option>`).join('');
 function modalHtml() {
   const m = ST.modal; if (!m) return '';
-  const wrap = (title, body, ok, text) => `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}${body}<div class="btnrow"><button class="btn2" data-do="close">Cancel</button>${ok ? `<button class="anchor" data-do="save">${ok}</button>` : ''}</div></div></div>`;
+  const wrap = (title, body, ok, text, o = {}) => `<div class="scrim"><div class="dialog${o.wide ? ' wide' : ''}${body ? '' : ' short'}" role="dialog" aria-modal="true" aria-label="${esc(title).replace(/<[^>]+>/g, '')}">
+    <div class="dlg-head"><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}<button class="dlg-x" data-do="close" aria-label="Close" title="Close (Esc)">${ic('x')}</button></div>
+    ${body ? `<div class="dlg-body">${body}</div>` : ''}
+    <div class="dlg-foot">${o.note ? `<span class="note">${o.note}</span>` : ''}<button class="btn2" data-do="close">Cancel</button>${ok ? `<button class="anchor" data-do="save">${ok}</button>` : ''}</div></div></div>`;
   if (m.kind === 'compose') return wrap('New mail', `<label class="field">To<input id="m-to" list="contacts" value="${esc(m.to || '')}" autocomplete="off"></label><datalist id="contacts">${CONTACTS()}</datalist>
-    <label class="field">Subject<input id="m-subj" value="${esc(m.subject || '')}"></label><label class="field">Message<textarea id="m-body" rows="7">Beste ,\n\n\n\nMet vriendelijke groet,\nArjan Laninga</textarea></label>`, 'Send', 'From arjan@uniframe.nl. It shows in Sent, and you can undo it for 10 s.');
+    <label class="field">Subject<input id="m-subj" value="${esc(m.subject || '')}"></label><label class="field">Message<textarea id="m-body" rows="7">${nlen('Beste ,\n\n\n\nMet vriendelijke groet,\nArjan Laninga', 'Dear ,\n\n\n\nKind regards,\nArjan Laninga')}</textarea></label>`, 'Send', 'From arjan@uniframe.nl. It shows in Sent, and you can undo it for 10 s.');
   if (m.kind === 'category') { const cur = ST.modalCat || catOf(m.id), p = D.projects.find(x => x.id === m.id) || { name: 'Kantoorverdieping Utrecht' };
     return wrap('Category of ' + esc(p.name), CATS.map(c => `<button class="radio" data-do="setcat" data-v="${c}" aria-pressed="${cur === c}"><i></i>${c}</button>`).join(''), 'Save category', `The agent chose ${catOf(m.id)} from the mail.`); }
-  if (m.kind === 'article') return wrap('Add an article', `<label class="field">Article<input id="m-name" placeholder="e.g. Systeemwand enkel glas, h 2700"></label><div class="two-col"><label class="field">Code<input id="m-code" placeholder="e.g. SW-GL-27"></label><label class="field">Unit<input id="m-unit" value="m1"></label></div>
+  if (m.kind === 'article') return wrap('Add an article', `<label class="field">Article<input id="m-name" placeholder="${nlen('bijv. Systeemwand enkel glas, h 2700', 'e.g. Partition wall, single glass, h 2700')}"></label><div class="two-col"><label class="field">Code<input id="m-code" placeholder="e.g. SW-GL-27"></label><label class="field">Category<select id="m-group">${Object.entries(GROUPS).map(([k, v]) => `<option value="${k}" ${ST.artCat === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+    <div class="two-col"><label class="field">Unit<input id="m-unit" value="m1"></label><span></span></div>
     <div class="two-col"><label class="field">Cost<input id="m-cost" inputmode="decimal" placeholder="€ 0.00"></label><label class="field">Margin %<input id="m-margin" inputmode="decimal" value="20"></label></div><label class="field">Source<input id="m-source" value="Glas Centrum Nederland"></label>`, 'Add article');
   if (m.kind === 'phone') return wrap('Phone number for Paul Terlouw', `<label class="field">Phone<input id="m-phone" inputmode="tel" placeholder="06 12 34 56 78"></label>`, 'Save phone', 'Wallsz, used for reminders by phone.');
   if (m.kind === 'ship') return wrap('Ship what is in now?', '', 'Ship now', 'The steel frames follow on 2 Dec. That means a second trip to Stationsplein 4, Utrecht.');
   if (m.kind === 'reconnect') return wrap('Reconnect Gmail', '', 'Continue to Google', 'Google asks you to sign in again as arjan@uniframe.nl. Your mail and drafts stay where they are.');
+  if (m.kind === 'newcust') { const n = ST.nc;
+    return wrap('New customer or supplier', `${seg('nckind', [['Customer', 'Customer'], ['Supplier', 'Supplier']], n.kind)}
+      <label class="field">Company name<input id="nc-name" value="${esc(n.name)}" autocomplete="off" placeholder="e.g. Bouwgroep Noorderlicht"></label><div id="look-nc">${lookHtml(n.name, 'nc')}</div>
+      <div class="two-col"><label class="field">Contact person<input id="nc-contact" value="${esc(n.contact)}" autocomplete="off"></label><label class="field">City<input id="nc-city" value="${esc(n.city)}" autocomplete="off"></label></div>
+      <div class="two-col"><label class="field">E-mail<input id="nc-email" value="${esc(n.email)}" autocomplete="off" inputmode="email"></label><label class="field">Phone<input id="nc-phone" value="${esc(n.phone)}" autocomplete="off" inputmode="tel"></label></div>`,
+      'Add ' + n.kind.toLowerCase(), n.mail ? 'Filled in from the signature of the mail. Check it and change what is wrong.' : 'Name and city are enough to start. The agent fills the rest from their first mail.', { note: 'Nothing is sent' }); }
+  if (m.kind === 'newjob') { const n = ST.nj, custs = D.relations.filter(r => r.kind === 'Customer'), isNew = n.cust === '__new', cust = isNew ? null : n.cust;
+    const projs = cust ? D.projects.filter(p => p.customer === cust && jobState(p).open) : [];
+    const starts = [['request', 'Request', 'They ask for a price; you still have to work it out'], ['quote', 'Quote', 'You can price it right away'], ['order', 'Order', 'They already give the order, e.g. a repeat'], ['purchase', 'Purchase only', 'Just buy something for them']];
+    const from = n.mail ? MAILS[n.mail] : null;
+    const card = (act, v, l, d, on) => `<button class="radio card" data-do="${act}" data-v="${esc(v)}" aria-pressed="${on}"><i></i><span><b>${esc(l)}</b><small>${esc(d)}</small></span></button>`;
+    return wrap('New job', `${from ? `<p class="fromchip">${ic('inbox')}<span>From the mail of <b>${esc(from.from.split(', ')[0])}</b>: ${esc(from.subject)}</span></p>` : ''}
+      <div class="njgrid"><section><div class="njstep"><span class="num">1</span><b>Customer</b></div>
+      <label class="field">Customer<select id="nj-cust"><option value="" ${!n.cust ? 'selected' : ''} disabled>Pick a customer</option>${custs.map(r => `<option ${n.cust === r.name ? 'selected' : ''} value="${esc(r.name)}">${esc(r.name)}, ${esc(r.city || '')}</option>`).join('')}<option value="__new" ${isNew ? 'selected' : ''}>+ New customer</option></select></label>
+      ${isNew ? `<label class="field">Company name<input id="nj-cname" value="${esc(n.cname)}" autocomplete="off"></label><div id="look-nj">${lookHtml(n.cname, 'nj')}</div><div class="two-col"><label class="field">Contact<input id="nj-ccontact" value="${esc(n.ccontact || '')}" autocomplete="off"></label><label class="field">City<input id="nj-ccity" value="${esc(n.ccity)}" autocomplete="off"></label></div>` : cust ? `<p class="hint">${esc((D.relations.find(r => r.name === cust) || {}).contact || '')}${projs.length ? `, ${projs.length} open job${projs.length > 1 ? 's' : ''}` : ', no open job'}</p>` : ''}</section>
+      <section><div class="njstep"><span class="num">2</span><b>Project</b></div>
+      ${[['new', '+ New project', 'Name and site; the rest comes later'], ...projs.map(p => [p.id, `${p.name}, ${baseOf(p.id)}`, jobState(p).stage])].map(([v, l, d]) => card('njproj', v, l, d, n.proj === v)).join('')}
+      ${n.proj === 'new' ? `<label class="field">Project name<input id="nj-pname" value="${esc(n.pname)}" autocomplete="off" placeholder="e.g. Meeting rooms 2nd floor"></label><label class="field">Site<input id="nj-site" value="${esc(n.site)}" autocomplete="off" placeholder="Street, city"></label>` : ''}</section></div>
+      <div class="njstep"><span class="num">3</span><b>Where does it start?</b></div>
+      <div class="opts4">${starts.map(([v, l, d]) => card('njstart', v, l, d, n.start === v)).join('')}</div>
+      ${n.start === 'request' ? `<div class="njreq"><div class="njvia"><span>How did it come in?</span>${seg('njvia', [['Phone', 'Phone'], ['Visit', 'Visit'], ['Mail', 'Mail']], n.via)}</div><label class="field">What did they ask?<textarea id="nj-ask" rows="2" placeholder="e.g. glass wall for 3 meeting rooms, about 18 m, doors to follow">${esc(n.ask)}</textarea></label></div>` : ''}`,
+      n.proj === 'new' ? 'Start the job' : 'Add the step', from ? 'Filled in from the mail. Check it and change what is wrong.' : 'A job that already runs? Pick it in step 2 and the new step is added to it.', { wide: true, note: 'Nothing is sent. Undo for 10 s.' }); }
   if (m.kind === 'lost') { const q = Q[m.id]; const cur = ST.modalLost || 'Chose another supplier';
     return wrap('Why was quote ' + esc(m.id) + ' lost?', ['Price too high', 'Chose another supplier', 'Project stopped', 'No reply, quote expired', 'Other'].map(c => `<button class="radio" data-do="lostwhy" data-v="${c}" aria-pressed="${cur === c}"><i></i>${c}</button>`).join(''), 'Mark as lost', `${esc(shortName(q.client.company))}, ${esc(q.project_info.desc)}. The reason is kept so you can see later why quotes are lost. Nothing is sent.`); }
   if (m.kind === 'withdraw') return wrap('Close the request?', `<label class="field">Why<select id="m-why"><option>Project stopped by the customer</option><option>Chose another supplier</option><option>Budget not approved</option><option>Other</option></select></label>`, 'Close the request', 'De Graaf, Kantoorverdieping. The job closes and leaves Today. Nothing is sent to the customer.');
@@ -681,11 +787,32 @@ function saveModal() {
     const x = sendMail(to, val('m-subj') || '(no subject)', ($('#m-body') || {}).value || ''); toast('Mail sent to ' + to, () => { ST.sent = ST.sent.filter(y => y !== x); }); }
   if (m.kind === 'category') { const c = ST.modalCat || catOf(m.id), old = ST.catOf[m.id]; ST.catOf[m.id] = c; toast('Category set to ' + c, () => { if (old) ST.catOf[m.id] = old; else delete ST.catOf[m.id]; }); }
   if (m.kind === 'article') { const name = val('m-name'), code = val('m-code'); if (!name || !code) { const f = $(name ? '#m-code' : '#m-name'); f && f.focus(); return; }
-    const a = { code, key: code, name, desc: name, group: '', unit: val('m-unit') || 'st', cost: parseFloat(val('m-cost').replace('€', '').replace(',', '.')) || 0, margin: parseFloat(val('m-margin')) || 20, source: val('m-source') || 'Own team', supplier: val('m-source'), added: '27 Nov, by Arjan' };
+    const a = { code, key: code, name, desc: name, group: val('m-group'), unit: val('m-unit') || 'st', cost: parseFloat(val('m-cost').replace('€', '').replace(',', '.')) || 0, margin: parseFloat(val('m-margin')) || 20, source: val('m-source') || 'Own team', supplier: val('m-source'), added: '27 Nov, by Arjan' };
     D.articles.push(a); ST.sel.articles = code; toast('Article ' + code + ' added', () => { D.articles.splice(D.articles.indexOf(a), 1); }); }
   if (m.kind === 'phone') { const ph = val('m-phone'); if (!ph) { const f = $('#m-phone'); f && f.focus(); return; } ST.phone.Wallsz = ph; toast('Phone saved for Paul Terlouw', () => { delete ST.phone.Wallsz; }); }
   if (m.kind === 'ship') toast('Part delivery planned for week 50. Frames follow on 2 Dec', null);
   if (m.kind === 'reconnect') toast('Gmail checked: connected as arjan@uniframe.nl', null);
+  if (m.kind === 'newcust') { const n = ST.nc, name = (n.name || '').trim(); if (!name || exists(name)) { const f = $('#nc-name'); f && f.focus(); return; }
+    const r = { name, kind: n.kind, contact: (n.contact || '').trim(), email: (n.email || '').trim(), phone: (n.phone || '').trim(), city: (n.city || '').trim() };
+    D.relations.push(r); ST.relFilter = 'All'; ST.sel.relations = name; toast(`${n.kind} ${name} added`, () => { D.relations.splice(D.relations.indexOf(r), 1); }); ST.nc = null; }
+  if (m.kind === 'newcust' && m.mail) { ST.modal = null; return; }
+  if (m.kind === 'newjob') { const n = ST.nj, isNew = n.cust === '__new';
+    if (!n.cust) { const f = $('#nj-cust'); f && f.focus(); return; }
+    if (isNew && (!(n.cname || '').trim() || exists(n.cname))) { const f = $('#nj-cname'); f && f.focus(); return; }
+    if (n.proj === 'new' && !(n.pname || '').trim()) { const f = $('#nj-pname'); f && f.focus(); return; }
+    const added = [];
+    let cust = n.cust; if (isNew) { const r = { name: n.cname.trim(), kind: 'Customer', contact: n.ccontact || '', email: n.cemail || '', phone: n.cphone || '', city: (n.ccity || '').trim() }; D.relations.push(r); added.push(() => D.relations.splice(D.relations.indexOf(r), 1)); cust = r.name; }
+    const [, lab] = START[n.start];
+    if (n.proj === 'new') { ST.made += 1; const id = 'P2611-' + String(14 + ST.made).padStart(3, '0'), rel = D.relations.find(r => r.name === cust);
+      const pj = { id, name: n.pname.trim(), customer: cust, contact: rel.contact || '', email: rel.email || '', site: (n.site || '').trim(), created: '2026-11-23', made: { start: n.start, via: n.via, ask: (n.ask || '').trim(), newCust: isNew } };
+      D.projects.unshift(pj); added.push(() => D.projects.splice(D.projects.indexOf(pj), 1));
+      if (n.mail) { const mid = n.mail, it0 = ITEMS.find(i => i.mail === mid); ST.mailJob[mid] = id; ST.done[mid] = true; if (it0) ST.done[it0.id] = true; added.push(() => { delete ST.mailJob[mid]; delete ST.done[mid]; if (it0) delete ST.done[it0.id]; }); }
+      if (n.start === 'request') { const it = { id: 'nj' + ST.made, pid: id, group: 'needs', since: 23, short: shortName(cust) + ' request', text: `${shortName(cust)} | new request by ${n.via.toLowerCase()}: ${(n.ask || pj.name).slice(0, 60)}`, tag: 'New request' }; ITEMS.push(it); added.push(() => ITEMS.splice(ITEMS.indexOf(it), 1)); }
+      toast(`Job ${baseOf(id)} started at ${lab.toLowerCase()}`, () => { added.forEach(f => f()); }); ST.nj = null; ST.modal = null; go('#/project/' + id); return; }
+    const b = baseOf(n.proj), doc = { request: ['Request', 'P' + b, `${n.via}, today${n.ask ? ': ' + n.ask : ''}`], quote: ['Quote', 'O' + b + ' R+1', 'draft, no lines yet'], order: ['Order', 'V' + b, 'draft, no lines yet'], purchase: ['Purchase', 'I' + b + '-' + ((ST.extraDocs[n.proj] || []).length + 3), 'draft, no lines yet'] }[n.start];
+    const d = [...doc, '', 'open']; (ST.extraDocs[n.proj] = ST.extraDocs[n.proj] || []).push(d);
+    if (n.mail) { const mid = n.mail, it0 = ITEMS.find(i => i.mail === mid); ST.mailJob[mid] = n.proj; ST.done[mid] = true; if (it0) ST.done[it0.id] = true; }
+    toast(`${lab} added to job ${b}`, () => { ST.extraDocs[n.proj] = ST.extraDocs[n.proj].filter(x => x !== d); }); const pid = n.proj; ST.nj = null; ST.modal = null; go('#/project/' + pid); return; }
   if (m.kind === 'lost') { const q = Q[m.id], old = [q.status, q.lost], why = ST.modalLost || 'Chose another supplier'; q.status = 'Rejected'; q.lost = why; toast('Quote ' + m.id + ' marked as lost: ' + why.toLowerCase(), () => { [q.status, q.lost] = old; }); ST.modalLost = null; }
   if (m.kind === 'withdraw') { const why = val('m-why'); ST.withdrawn = why; ST.done.d7 = true; toast('Request closed: ' + why.toLowerCase(), () => { ST.withdrawn = ''; delete ST.done.d7; }); }
   if (m.kind === 'ordx') { const o = ST.order || orderHoekstra(); if (!ST.order) ST.order = o; const why = val('m-why');
@@ -705,7 +832,7 @@ let NEWN = 0;
 function sendMail(to, subject, body, files) {
   const x = { to, subject, body, files, at: new Date().toTimeString().slice(0, 5) }; ST.sent.unshift(x);
   const rel = D.relations.find(r => r.email === to);
-  if (rel && !TEST) setTimeout(() => arrive({ from: rel.contact + ', ' + rel.name, email: to, subject: 'RE: ' + subject, agent: 'Reply, nothing to do', body: 'Hoi Arjan,\n\nDank je, goed ontvangen.\n\nGroet,\n' + rel.contact.split(' ')[0], handled: 'The agent read it: a thank-you, nothing to do.' }, true), 15000);
+  if (rel && !TEST) setTimeout(() => arrive({ from: rel.contact + ', ' + rel.name, email: to, subject: 'RE: ' + subject, agent: 'Reply, nothing to do', body: nlen('Hoi Arjan,\n\nDank je, goed ontvangen.\n\nGroet,\n', 'Hi Arjan,\n\nThanks, well received.\n\nRegards,\n') + rel.contact.split(' ')[0], handled: 'The agent read it: a thank-you, nothing to do.' }, true), 15000);
   return x;
 }
 function arrive(m, done) {
@@ -753,7 +880,7 @@ function setEdit(key, raw) {
   const [k, ...p] = key.split('|'), txt = String(raw).trim(), num = parseFloat(txt.replace(/[€\s%]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, ''));
   let undo = null, what = '';
   if (k === 'calc') { const [ci, li, f] = p, l = calcBase().chapters[ci].lines[li]; if (isNaN(num) || num < 0) return;
-    if (/^Matte folie/.test(l.desc) && f === 'cost') { const old = ST.folie; ST.folie = String(num); undo = () => { ST.folie = old; }; }
+    if (/^Matte (folie|film)/.test(l.desc) && f === 'cost') { const old = ST.folie; ST.folie = String(num); undo = () => { ST.folie = old; }; }
     else { const id = ci + '.' + li, old = ST.ce[id] ? { ...ST.ce[id] } : null; ST.ce[id] = { ...(ST.ce[id] || {}), [f]: num }; undo = () => { if (old) ST.ce[id] = old; else delete ST.ce[id]; }; }
     what = l.desc.split(',')[0] + ', ' + (f === 'qty' ? 'quantity' : f) + ' ' + txt; }
   if (k === 'q') { const [id, ci, li, f] = p, l = Q[id].chapters[ci].lines[li]; if (isNaN(num) || num < 0) return; const old = l[f]; l[f] = num; undo = () => { l[f] = old; }; what = l.desc.split(',')[0] + ', quantity ' + num; }
@@ -806,6 +933,7 @@ function side(r, a) {
 let CUR = null;
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 function render() {
+  swapContent(D); swapContent(MAILS); try { swapContent(INCOMING); } catch (e) {}
   const [, r = 'today', a] = location.hash.split('/');
   const view = V[r] || V.today;
   const keepScroll = $('#work') ? $('#work').scrollTop : 0;
@@ -869,6 +997,17 @@ document.addEventListener('click', e => {
     if (d.dataset.do === 'relfilter') { ST.relFilter = v; render(); }
     if (d.dataset.do === 'allin') { ST.allIn = v === '1'; if (!ST.allIn) ST.delivered = false; render(); }
     if (d.dataset.do === 'goagent') { ST.sel.settings = 'agent'; go('#/settings'); }
+    if (d.dataset.do === 'newjob') { ST.nj = { cust: '', cname: '', ccity: '', proj: 'new', pname: '', site: '', start: 'request', via: 'Phone', ask: '' }; ST.modal = { kind: 'newjob' }; ST.pop = null; render(); }
+    if (d.dataset.do === 'newcust') { ST.nc = { kind: 'Customer', name: '', contact: '', city: '', email: '', phone: '' }; ST.modal = { kind: 'newcust' }; render(); }
+    if (d.dataset.do === 'nckind') { ST.nc.kind = v; render(); }
+    if (d.dataset.do === 'njproj') { ST.nj.proj = v; render(); }
+    if (d.dataset.do === 'mailjob') { ST.nj = njFromMail(v); ST.modal = { kind: 'newjob' }; render(); }
+    if (d.dataset.do === 'mailcust') { const m = MAILS[v], s = m.sender || {}; ST.nc = { kind: 'Customer', name: s.name || '', contact: s.contact || '', city: s.city || '', email: m.email || '', phone: s.phone || '', mail: v }; ST.modal = { kind: 'newcust', mail: v }; render(); }
+    if (d.dataset.do === 'mailreply') { const m = MAILS[v], it0 = ITEMS.find(i => i.mail === v), x = sendMail(m.email, 'RE: ' + m.subject, ($('#draft') || {}).value || ''); ST.done[v] = true; if (it0) ST.done[it0.id] = true; toast('Reply sent to ' + m.from.split(', ')[0], () => { delete ST.done[v]; if (it0) delete ST.done[it0.id]; ST.sent = ST.sent.filter(y => y !== x); }); render(); }
+    if (d.dataset.do === 'artcat') { ST.artCat = v; render(); }
+    if (d.dataset.do === 'njstart') { ST.nj.start = v; render(); }
+    if (d.dataset.do === 'njvia') { ST.nj.via = v; render(); }
+    if (d.dataset.do === 'uselook') { if (d.dataset.id === 'nj') { ST.nj.cust = v; ST.nj.cname = ''; ST.nj.proj = 'new'; render(); } else { ST.modal = null; ST.nc = null; ST.relFilter = 'All'; ST.sel.relations = v; go('#/relations'); } }
     if (d.dataset.do === 'src') { ST.srcField = ST.srcField === v ? null : v; render(); }
     if (d.dataset.do === 'agent') { const on = v === 'on'; const old = [ST.agentOn, ST.pausedAt]; ST.agentOn = on; ST.pausedAt = on ? '' : new Date().toTimeString().slice(0, 5); toast(on ? 'The agent is working again' : 'The agent is paused', () => { [ST.agentOn, ST.pausedAt] = old; }); render(); }
     if (d.dataset.do === 'mail') { const on = v === 'on'; const old = [ST.mailOn, ST.mailOffAt]; ST.mailOn = on; ST.mailOffAt = on ? '' : new Date().toTimeString().slice(0, 5); toast(on ? 'Mail connected as arjan@uniframe.nl' : 'Mail disconnected', () => { [ST.mailOn, ST.mailOffAt] = old; }); render(); }
@@ -888,7 +1027,7 @@ document.addEventListener('click', e => {
     if (d.dataset.do === 'modal') { ST.modal = { kind: v, id: d.dataset.id }; ST.pop = null; render(); }
     if (d.dataset.do === 'close') { ST.modal = null; ST.pop = null; render(); }
     if (d.dataset.do === 'pop') { ST.pop = ST.pop === v ? null : v; render(); }
-    if (d.dataset.do === 'sortby') { const [l, k] = v.split(':'); ST.sort[l] = k; ST.pop = null; render(); }
+    if (d.dataset.do === 'sortby') { const [l, ...k] = v.split(':'); ST.sort[l] = k.join(':'); ST.pop = null; render(); }
     if (d.dataset.do === 'warnonly') { ST.warnOnly[v] = !ST.warnOnly[v]; render(); }
     if (d.dataset.do === 'projcat') { ST.projCat = v; render(); }
     if (d.dataset.do === 'showclosed') { ST.showClosed = !ST.showClosed; render(); }
@@ -917,9 +1056,11 @@ document.addEventListener('input', e => {
   if (id === 'artq') { ST.artQ = e.target.value; reSearch('artq'); }
   if (id === 'relq') { ST.relQ = e.target.value; reSearch('relq'); }
   if (id === 'projq') { ST.projQ = e.target.value; reSearch('projq'); }
+  if (id.startsWith('nc-') && ST.nc) { ST.nc[id.slice(3)] = e.target.value; if (id === 'nc-name') { const b = $('#look-nc'); if (b) { b.innerHTML = lookHtml(e.target.value, 'nc'); window.UF_I18N && window.UF_I18N.apply(b); } } }
+  if (id.startsWith('nj-') && ST.nj && id !== 'nj-cust') { ST.nj[id.slice(3)] = e.target.value; if (id === 'nj-cname') { const b = $('#look-nj'); if (b) { b.innerHTML = lookHtml(e.target.value, 'nj'); window.UF_I18N && window.UF_I18N.apply(b); } } }
   if (id.startsWith('q-')) { ST.q[id.slice(2)] = e.target.value; applyListTools(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'photo' && e.target.files[0]) { ST.photo = e.target.files[0].name; render(); } if (e.target.id === 'jobfile' && e.target.files[0]) { const pid = e.target.dataset.id, j = jobOf(pid), f = [e.target.files[0].name, STEPS[j.cur], 'added today']; (ST.files[pid] = ST.files[pid] || []).push(f); toast('File added to ' + j.name, () => { ST.files[pid] = ST.files[pid].filter(x => x !== f); }); render(); } if (e.target.id === 'saveart') { ST.saveArt = e.target.checked; render(); } if (e.target.id === 'power') { ST.powerPick[ST.sel.settings] = e.target.value; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'photo' && e.target.files[0]) { ST.photo = e.target.files[0].name; render(); } if (e.target.id === 'nj-cust' && ST.nj) { ST.nj.cust = e.target.value; ST.nj.proj = 'new'; render(); } if (e.target.id === 'jobfile' && e.target.files[0]) { const pid = e.target.dataset.id, j = jobOf(pid), f = [e.target.files[0].name, STEPS[j.cur], 'added today']; (ST.files[pid] = ST.files[pid] || []).push(f); toast('File added to ' + j.name, () => { ST.files[pid] = ST.files[pid].filter(x => x !== f); }); render(); } if (e.target.id === 'saveart') { ST.saveArt = e.target.checked; render(); } if (e.target.id === 'power') { ST.powerPick[ST.sel.settings] = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.edit) { e.preventDefault(); startEdit(e.target); return; }
   const t = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName || '');
@@ -929,6 +1070,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && t.id === 'gsearch') { ST.projQ = t.value; t.value = ''; t.blur(); go('#/project'); return; }
   if (e.key === 'Escape' && (ST.modal || ST.pop)) { ST.modal = null; ST.pop = null; render(); return; }
   if (ST.modal) return;
+  if (!typing && (e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); ST.nj = { cust: '', cname: '', ccity: '', proj: 'new', pname: '', site: '', start: 'request', via: 'Phone', ask: '' }; ST.modal = { kind: 'newjob' }; render(); return; }
   if (!typing && e.key === '/') { e.preventDefault(); $('#gsearch').focus(); return; }
   if (!typing && e.key === '[') { ST.sideMin = !ST.sideMin; render(); }
   if (!typing && e.key === ']') { ST.railMin = !ST.railMin; render(); }
