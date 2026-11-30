@@ -162,8 +162,10 @@ const NL = {
   'Language | English: screens, mails and documents': 'Taal | English: schermen, mails en documenten', 'Language | Nederlands: screens, mails and documents': 'Taal | Nederlands: schermen, mails en documenten', 'Installation': 'Montage',
   'matte film: not in catalogue': 'matte folie: niet in de catalogus', 'The mail only says "See attachment". The attachment is a scanned page with no text in it.': 'In de mail staat alleen "Zie bijlage". De bijlage is een gescande pagina zonder tekst.',
   'Existing customer': 'Bestaande klant', '+ New customer': '+ Nieuwe klant', 'Name and city are enough. It is saved under Customers and suppliers too.': 'Naam en plaats zijn genoeg. De klant komt ook bij Klanten en leveranciers.',
+  'All jobs': 'Alle projecten', 'All categories': 'Alle categorieën', 'No open job matches.': 'Geen open project gevonden.', 'Show all jobs': 'Alle projecten tonen', 'No closed job matches.': 'Geen gesloten project gevonden.', 'No closed job in this category.': 'Geen gesloten project in deze categorie.',
 };
 const PAT = [
+  [/^(\d+) closed jobs? match\. Show all jobs$/, (m, a) => `${a} gesloten project${a === '1' ? '' : 'en'} gevonden. Alle projecten tonen`],
   [/^(€ [\d,.]+) \+ film$/, (m, a) => `${a} + folie`],
   [/^(.+) is not a customer yet\. From the signature: (.+)\.$/, (m, a, b) => `${a} is nog geen klant. Uit de handtekening: ${b}.`], [/^Looks a bit like (.+)\. Same company\? You can pick it in the pop-up\.$/, (m, a) => `Lijkt wat op ${a}. Zelfde bedrijf? Kies het in de pop-up.`],
   [/^Job (\S+) made from this mail\.$/, (m, a) => `Project ${a} gemaakt van deze mail.`], [/^From the mail of$/, () => 'Uit de mail van'], [/^Open jobs?: (.+)\.$/, (m, a) => `Open project: ${a}.`], [/^, (customer|supplier)\. $/, (m, a) => `, ${a === 'customer' ? 'klant' : 'leverancier'}. `],

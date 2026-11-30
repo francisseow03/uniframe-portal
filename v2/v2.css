@@ -385,3 +385,7 @@ table.arts .grp { display: inline-block; padding: 2px 8px; border-radius: 0 0 8p
 .dialog p.hint { text-align: left; }
 /* menu labels stay on one line, also when bold (selected) */
 .nav > span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Projects: status first (Open / Closed / All jobs), categories as a lighter second row */
+.work > .tabs + .tabs.cats { margin-top: 8px; }
+.tabs.cats button { height: 30px; padding: 0 10px; font-size: 13px; font-weight: 500; background: transparent; }
+.tabs.cats button[aria-pressed=true] { padding: 0 9px; background: var(--white); font-weight: 600; }

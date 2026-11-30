@@ -389,18 +389,24 @@ function jobState(p) {
   }
 }
 function projectsList() {
-  const q = ST.projQ.trim().toLowerCase(), qb = baseOf(q);
+  const q = ST.projQ.trim().toLowerCase(), qb = baseOf(q), st = ST.projStatus || 'open';
   const hit = p => !q || (qb ? baseOf(p.id) === qb : [p.id, p.customer, p.name, p.site, p.contact].join(' ').toLowerCase().includes(q));
-  const all = [...D.projects, ...OLD].filter(hit).filter(p => ST.projCat === 'All' || catOf(p.id) === ST.projCat).map(p => ({ p, s: jobState(p) }));
+  const every = [...D.projects, ...OLD].map(p => ({ p, s: jobState(p) }));
+  const inStatus = x => st === 'all' || (st === 'open') === !!x.s.open, inCat = x => ST.projCat === 'All' || catOf(x.p.id) === ST.projCat;
+  const all = every.filter(x => hit(x.p)).filter(inStatus).filter(inCat);
   const openJobs = all.filter(x => x.s.open), closed = all.filter(x => !x.s.open);
+  const elsewhere = q && !all.length ? every.filter(x => hit(x.p)).filter(inCat).length : 0;
   const sel = all.length ? pick('projects', all.map(x => x.p.id)) : null, cur = all.find(x => x.p.id === sel);
   const line = x => row('projects', x.p.id, `${shortName(x.p.customer)}: ${x.p.name} | ${x.s.stage} | ${baseOf(x.p.id)}`, x.s.tag || '', '', URGENT.includes(x.s.tag), catOf(x.p.id));
-  const cats = ['All', ...CATS].map(c => [c, c === 'All' ? D.projects.length + OLD.length : [...D.projects, ...OLD].filter(p => catOf(p.id) === c).length]);
+  const stats = [['open', 'Open', every.filter(x => x.s.open).length], ['closed', 'Closed', every.filter(x => !x.s.open).length], ['all', 'All jobs', every.length]];
+  const cats = ['All', ...CATS].map(c => [c, every.filter(inStatus).filter(x => c === 'All' || catOf(x.p.id) === c).length]);
+  const closedRows = n => `<div class="rows">${closed.slice(0, n).map(line).join('')}</div>${closed.length > n ? `<p class="state">Showing ${n} of ${closed.length}. <a href="#" data-do="moreclosed">Show ${Math.min(50, closed.length - n)} more</a></p>` : ''}`;
   const work = `<div class="titlebar"><h1>Projects</h1><button class="btn2" data-do="newjob" title="New job (N)">${ic('plus')}New job</button></div>
-    <div class="tabs">${cats.map(([c, n]) => `<button data-do="projcat" data-v="${c}" aria-pressed="${ST.projCat === c}">${c}<span class="count">${n}</span></button>`).join('')}</div>
+    <div class="tabs">${stats.map(([k, t, n]) => `<button data-do="projstatus" data-v="${k}" aria-pressed="${st === k}">${t}<span class="count">${n}</span></button>`).join('')}</div>
+    <div class="tabs cats" aria-label="Category">${cats.map(([c, n]) => `<button data-do="projcat" data-v="${c}" aria-pressed="${ST.projCat === c}">${c === 'All' ? 'All categories' : c}<span class="count">${n}</span></button>`).join('')}</div>
     ${tools('projects')}
-    <div class="lab">Open <span class="count">${openJobs.length}</span></div><div class="rows">${openJobs.map(line).join('') || '<p class="empty">No open job in this category.</p>'}</div>
-    ${closed.length ? `<p class="state"><a href="#" data-do="showclosed">Closed ${closed.length}: ${ST.showClosed ? 'hide' : 'show'}</a></p>${ST.showClosed ? `<div class="rows">${closed.slice(0, ST.closedN).map(line).join('')}</div>${closed.length > ST.closedN ? `<p class="state">Showing ${ST.closedN} of ${closed.length}. <a href="#" data-do="moreclosed">Show ${Math.min(50, closed.length - ST.closedN)} more</a></p>` : ''}` : ''}` : ''}`;
+    ${st !== 'closed' ? `<div class="lab">Open <span class="count">${openJobs.length}</span></div><div class="rows">${openJobs.map(line).join('') || `<p class="empty">${elsewhere ? `No open job matches. <a href="#" data-do="projstatus" data-v="all">${elsewhere} closed job${elsewhere > 1 ? 's' : ''} match. Show all jobs</a>` : 'No open job in this category.'}</p>`}</div>` : ''}
+    ${st !== 'open' ? `<div class="lab">Closed <span class="count">${closed.length}</span></div>${closed.length ? closedRows(ST.closedN) : `<p class="empty">${elsewhere ? `No closed job matches. <a href="#" data-do="projstatus" data-v="all">Show all jobs</a>` : 'No closed job in this category.'}</p>`}` : ''}`;
   if (!cur) return { work, rail: { facts: '<p class="empty">No match. Try a job number like 2611-002 or a customer name.</p>', label: 'Nothing to open', enabled: false }, list: 'projects' };
   const p = cur.p;
   return { work, rail: { facts: head(`${esc(shortName(p.customer))}: ${esc(p.name)}`, `Job ${baseOf(p.id)}, ${esc(p.site)}`) + kv('Stage', esc(cur.s.stage)) + kv('Category', catOf(p.id), '<a href="#" class="readmore" data-do="modal" data-v="category" data-id="' + p.id + '">Set by the agent. Change</a>') + kv('Contact', ed('pc|' + p.id + '|contact', (ST.pc[p.id] || {}).contact || p.contact), ed('pc|' + p.id + '|email', (ST.pc[p.id] || {}).email || p.email))
@@ -1031,6 +1037,7 @@ document.addEventListener('click', e => {
     if (d.dataset.do === 'sortby') { const [l, ...k] = v.split(':'); ST.sort[l] = k.join(':'); ST.pop = null; render(); }
     if (d.dataset.do === 'warnonly') { ST.warnOnly[v] = !ST.warnOnly[v]; render(); }
     if (d.dataset.do === 'projcat') { ST.projCat = v; render(); }
+    if (d.dataset.do === 'projstatus') { ST.projStatus = v; ST.closedN = 50; render(); }
     if (d.dataset.do === 'showclosed') { ST.showClosed = !ST.showClosed; render(); }
     if (d.dataset.do === 'openweek') { ST.openWeek = ST.openWeek === +v ? null : +v; render(); }
     if (d.dataset.do === 'box') { ST.box = v; render(); }
