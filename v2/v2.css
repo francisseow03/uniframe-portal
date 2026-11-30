@@ -226,3 +226,68 @@ td.num .inl { text-align: right; }
 .scan { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; padding: 12px 16px 12px 12px; background: var(--white); border: 1px solid var(--line); border-radius: 0 0 10px 0; }
 .scan span { display: flex; flex-direction: column; } .scan small { color: var(--mute); font-size: 13px; }
 .mail .sub + .tabs, .titlebar + .sub + .tabs { margin-top: 24px; }
+
+/* ===== 30 Nov · UF-100: the job is the spine. Breadcrumb on every step page, linked stepper, job page with notes, files, activity ===== */
+.crumb { display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 18px; color: var(--mute); }
+.crumb a { color: var(--mute); text-decoration: none; }
+.crumb a:hover { color: var(--ink); text-decoration: underline; }
+.crumb a:last-child:not(:first-child) { color: var(--ink); font-weight: 600; }
+a.step.go:hover { color: var(--ink); }
+.jobgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.jobgrid .lab .btn2.inline { display: inline-flex; gap: 4px; align-items: center; height: 28px; margin: 0 0 0 4px; padding: 0 10px; font-size: 13px; cursor: pointer; }
+.jobgrid .lab .btn2 .ic { width: 16px; height: 16px; }
+.steptag { font-size: 12px; line-height: 18px; color: var(--mute); padding: 0 6px; border: 1px solid var(--line); border-radius: 0 0 6px 0; margin-left: 8px; font-weight: 400; }
+.row.note .two span:last-child { white-space: normal; }
+.row .nl .ic { width: 16px; height: 16px; margin-right: 6px; color: var(--mute); }
+
+/* ===== 30 Nov · audit fixes: agent trust (AX1–AX5), exits (UX2), volume (UX4), planning (UX5), fold (UX6), language (UX1) ===== */
+/* system banner: one line, a coloured edge, the fix as a button on the right */
+.sysban { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; padding: 12px 16px; background: #FFF6E8; border: 1px solid #F1D2A3; border-left: 4px solid var(--warn); border-radius: 0 0 10px 0; font-size: 14px; line-height: 20px; }
+.sysban.bad { background: #FBEDEF; border-color: #EBC3CA; border-left-color: var(--bad); }
+.sysban > i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.sysban.bad > i { background: var(--bad); }
+.sysban > span { flex: 1; }
+.sysban .btn2.inline { margin: 0; height: 32px; flex: none; }
+.work > .sysban + .agentline { margin-top: 12px; }
+/* agent status in the top bar */
+.topbtn.pill { gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 0 0 10px 0; background: var(--white); color: var(--ink); font-weight: 600; }
+.topbtn.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.topbtn.pill.warn { border-color: #F1D2A3; background: #FFF6E8; } .topbtn.pill.warn i { background: var(--warn); }
+.topbtn.pill.bad { border-color: #EBC3CA; background: #FBEDEF; } .topbtn.pill.bad i { background: var(--bad); }
+/* how sure the agent is */
+.conf { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 4px; font-size: 13px; line-height: 18px; color: var(--ink); }
+.conf i { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--ok); }
+.conf.check i { background: var(--warn); } .conf.stop i { background: var(--bad); } .conf.none i { background: var(--neutral); }
+.conf b { font-weight: 600; }
+/* request: the mail with marked sources next to the fields */
+.reqsplit { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.srcmail { margin: 0; padding: 16px 16px 12px; background: var(--white); border: 1px solid var(--line); border-radius: 0 0 16px 0; position: relative; }
+.lab + .srcmail { padding-top: 24px; }
+.srcmail .mailhead { margin: 0 0 8px; display: flex; flex-direction: column; }
+.srcmail .mailhead small { color: var(--mute); font-size: 13px; }
+.srcmail pre { margin: 0; max-height: 300px; overflow: auto; white-space: pre-wrap; font: 400 14px/22px var(--inter); color: var(--ink); }
+.srcmail .chips { display: flex; gap: 12px; margin: 12px 0 0; font-size: 13px; }
+mark.src { background: #EEF9FB; color: inherit; border-bottom: 1px dashed var(--ice-dark); padding: 0 1px; cursor: pointer; }
+mark.src:hover { background: var(--mist); }
+mark.src.on { background: var(--ice); border-bottom: 2px solid var(--link); }
+.kvrow { align-items: center; }
+.kvrow .nl { flex: 1; min-width: 0; }
+.srcbtn { flex: none; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0 0 8px 0; background: var(--white); color: var(--link); font: 600 12px/24px var(--inter); cursor: pointer; }
+.srcbtn:hover, .srcbtn.on { background: var(--mist); border-color: var(--ice-dark); color: var(--ink); }
+.srcnote { flex: none; font-size: 12px; color: var(--mute); margin-right: 6px; }
+.row.srcon { background: #EEF9FB; box-shadow: inset 3px 0 0 var(--link); }
+/* secondary actions: quiet, side by side */
+.alt-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.alt-acts .btn2 { width: auto; margin: 0; height: 36px; padding: 0 14px; }
+.titlebar .acts { display: flex; gap: 8px; }
+.titlebar .acts .btn2 { height: 32px; padding: 0 12px; font-size: 13px; }
+.dialog ul.effects { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 22px; }
+.dialog .lead { margin: 16px 0 0; font-weight: 600; font-size: 14px; }
+.dialog .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* job page: folded finished documents */
+tr.foldrow td { background: var(--soft); font-size: 13px; padding-top: 10px; padding-bottom: 10px; }
+/* language switch in the user menu */
+.langsw { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--mute); }
+.langsw span { margin-right: auto; }
+.langsw button { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 0 0 8px 0; background: var(--white); font: 600 12px/26px var(--inter); color: var(--ink); cursor: pointer; }
+.langsw button[aria-pressed=true] { background: var(--action); border-color: var(--action); color: var(--white); }
