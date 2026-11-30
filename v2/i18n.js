@@ -161,6 +161,7 @@ const NL = {
   'Switch everything to English': 'Alles naar het Engels', 'Switch everything to Dutch': 'Alles naar het Nederlands', 'Only for you. Mails you send go out in the language you see.': 'Alleen voor jou. Mails die je stuurt gaan in de taal die je ziet.',
   'Language | English: screens, mails and documents': 'Taal | English: schermen, mails en documenten', 'Language | Nederlands: screens, mails and documents': 'Taal | Nederlands: schermen, mails en documenten', 'Installation': 'Montage',
   'matte film: not in catalogue': 'matte folie: niet in de catalogus', 'The mail only says "See attachment". The attachment is a scanned page with no text in it.': 'In de mail staat alleen "Zie bijlage". De bijlage is een gescande pagina zonder tekst.',
+  'Existing customer': 'Bestaande klant', '+ New customer': '+ Nieuwe klant', 'Name and city are enough. It is saved under Customers and suppliers too.': 'Naam en plaats zijn genoeg. De klant komt ook bij Klanten en leveranciers.',
 };
 const PAT = [
   [/^(€ [\d,.]+) \+ film$/, (m, a) => `${a} + folie`],
