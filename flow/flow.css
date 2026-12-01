@@ -59,10 +59,21 @@ tfoot td { border-bottom: 0; font-weight: 600; padding-top: 14px; }
 .num { text-align: right; white-space: nowrap; }
 td .from { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
 tr.missing td { background: var(--badbg); }
-tr.missing .from::after { content: " · no price in catalogue"; color: var(--bad); font-weight: 600; }
+#check { position: sticky; bottom: 16px; box-shadow: 0 6px 24px rgba(16,40,46,.10); }
 .price { width: 96px; height: 34px; text-align: right; border: 1px solid var(--line); border-radius: 0 0 8px 0; padding: 0 8px; background: var(--white); }
 .price:focus { outline: 2px solid var(--action); outline-offset: 1px; }
 tr.missing .price { border-color: var(--bad); }
+.sugg { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.sugglab, .sugghint { flex-basis: 100%; }
+.sugglab { font-size: 12px; font-weight: 600; color: var(--bad); }
+.pick { flex: 1 1 200px; max-width: 260px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; background: var(--white); border: 1px solid var(--line); border-radius: 0 0 8px 0; padding: 6px 10px; cursor: pointer; }
+.pick b { font-size: 13px; font-weight: 600; }
+.pick span { font-size: 12px; color: var(--mute); }
+.pick:hover, .pick:focus { border-color: var(--action); outline: none; background: var(--mist); }
+.sugghint { font-size: 12px; color: var(--mute); }
+tr.picked td { background: #F1F8FA; }
+.pickednote { display: block; font-size: 12px; color: var(--action); margin-top: 2px; }
+.pickednote .link { font-size: 12px; }
 .decision { background: var(--white); border: 2px solid var(--action); border-radius: 0 0 10px 0; padding: 20px 24px; }
 .decision .q { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
 .decision.ok { border-color: var(--ok); }

@@ -7,6 +7,14 @@ const LINES = [
   { item: 'Door stopper', qty: 4, unit: 'pcs', price: 0, from: '“4 door stoppers”', l: 3 },
   { item: 'Delivery to site, Amsterdam', qty: 1, unit: '', price: 95, from: '“delivery to the site in Amsterdam”', l: 4 },
 ];
+// Similar articles from the catalogue for a line with no price: same group, same unit, priced. At most 3, never picked automatically.
+const SIMILAR = {
+  2: [ { name: 'EPDM glass rubber 4 mm, black', price: 3.95, unit: 'm', why: 'same group Rubbers · sold per metre' },
+       { name: 'EPDM glass rubber 3 mm, black', price: 3.60, unit: 'm', why: 'same group Rubbers · thinner' },
+       { name: 'Glazing rubber wedge 5 mm', price: 4.40, unit: 'm', why: 'same group Rubbers · for thicker glass' } ],
+  3: [ { name: 'Door stopper, wall, stainless steel', price: 11.50, unit: 'pcs', why: 'same group Door hardware' },
+       { name: 'Door stopper, floor, aluminium', price: 14.25, unit: 'pcs', why: 'same group Door hardware · matches aluminium doors' } ],
+};
 let lines = JSON.parse(JSON.stringify(LINES)), editing = false, undoTimer = null;
 
 function show(screen, step) {
@@ -27,7 +35,13 @@ function renderLines() {
     const price = editing
       ? `<input class="price" inputmode="decimal" data-i="${i}" aria-label="Price for ${l.item}" value="${l.price > 0 ? l.price.toFixed(2).replace('.', ',') : ''}" placeholder="€">`
       : (l.price > 0 ? eur(l.price) : '<span class="meta">no price</span>');
-    return `<tr class="${miss ? 'missing' : ''}" data-l="${l.l}"><td>${l.item}<span class="from">from mail: ${l.from}</span></td>
+    const sim = SIMILAR[l.l] || [];
+    const sugg = editing && !l.picked && !(l.price > 0) && sim.length
+      ? `<div class="sugg"><span class="sugglab">No price for this item. Similar in the catalogue:</span>${sim.map((s, k) =>
+          `<button class="pick" data-i="${i}" data-k="${k}"><b>${s.name}</b><span>${eur(s.price)} / ${s.unit} · ${s.why}</span></button>`).join('')}
+          <span class="sugghint">Or type your own price.</span></div>` : '';
+    const picked = l.picked ? `<span class="pickednote">From the catalogue, instead of “${l.picked.item}” · <button class="link" data-unpick="${i}">Undo</button></span>` : '';
+    return `<tr class="${miss ? 'missing' : ''}${l.picked ? ' picked' : ''}" data-l="${l.l}"><td>${l.item}<span class="from">from mail: ${l.from}</span>${picked}${sugg}</td>
       <td class="num">${l.qty}${l.unit ? ' ' + l.unit : ''}</td><td class="num">${price}</td><td class="num">${eur(l.qty * l.price)}</td></tr>`;
   }).join('');
   $('total').textContent = eur(total());
@@ -37,7 +51,22 @@ function renderLines() {
     tr.onmouseleave = () => m && m.classList.remove('hot');
   });
   tb.querySelectorAll('.price').forEach(inp => inp.oninput = onPrice);
+  tb.querySelectorAll('.pick').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, s = SIMILAR[lines[i].l][+b.dataset.k];
+    lines[i].picked = { item: lines[i].item, price: lines[i].price };
+    lines[i].item = s.name; lines[i].price = s.price;
+    renderLines(); markSaved();
+    const next = document.querySelector('tr.missing .price'); if (next) next.focus();
+  });
+  tb.querySelectorAll('[data-unpick]').forEach(b => b.onclick = () => {
+    const l = lines[+b.dataset.unpick]; l.item = l.picked.item; l.price = l.picked.price; delete l.picked;
+    renderLines(); markSaved();
+  });
   updateCheck();
+}
+function markSaved() {
+  const s = $('saved'); s.textContent = 'Saving…'; s.classList.remove('on');
+  clearTimeout(markSaved.t); markSaved.t = setTimeout(() => { s.textContent = 'Saved'; s.classList.add('on'); }, 500);
 }
 
 function onPrice(e) {
@@ -48,9 +77,9 @@ function onPrice(e) {
   tr.classList.toggle('missing', !(lines[i].price > 0));
   tr.lastElementChild.textContent = eur(lines[i].qty * lines[i].price);
   $('total').textContent = eur(total());
+  const sg = tr.querySelector('.sugg'); if (sg) sg.hidden = lines[i].price > 0;
   updateCheck();
-  const s = $('saved'); s.textContent = 'Saving…'; s.classList.remove('on');
-  clearTimeout(onPrice.t); onPrice.t = setTimeout(() => { s.textContent = 'Saved'; s.classList.add('on'); }, 500);
+  markSaved();
 }
 
 function updateCheck() {
@@ -59,7 +88,7 @@ function updateCheck() {
   $('preview').disabled = m > 0;
   $('check').classList.toggle('ok', m === 0);
   $('checkq').textContent = m ? (m === 1 ? '1 price missing' : m + ' prices missing') : 'All prices filled in';
-  $('checkm').textContent = m ? 'Fill in the red prices. Press Tab to go to the next one.' : 'Total ' + eur(total()) + ' excl. VAT. Check the lines against the mail, then preview.';
+  $('checkm').textContent = m ? 'Pick a similar article, or type a price. Press Tab to go to the next one.' : 'Total ' + eur(total()) + ' excl. VAT. Check the lines against the mail, then preview.';
 }
 
 function renderDoc() {
