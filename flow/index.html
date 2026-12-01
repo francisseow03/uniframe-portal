@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Uniframe · Mail to quote in 4 clicks</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="flow.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Menu">
+    <div class="logo">UNIFRAME</div>
+    <nav>
+      <a class="nav" aria-current="page" href="#" data-go="today">Today <b id="navcount">1</b></a>
+      <span class="nav off">Inbox</span>
+      <span class="nav off">Projects</span>
+      <span class="nav off">Quotes</span>
+      <span class="nav off">Orders</span>
+      <span class="nav off">Invoices</span>
+    </nav>
+    <p class="sidenote">Prototype: one task only. Mail in, quote out.</p>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <ol class="steps" aria-label="Progress">
+        <li data-s="1">Open</li><li data-s="2">Make quote</li><li data-s="3">Check prices</li><li data-s="4">Send</li>
+      </ol>
+      <span class="saved" id="saved" aria-live="polite"></span>
+    </header>
+
+    <!-- Screen 1: Today -->
+    <section class="screen" id="s-today">
+      <h1>Today</h1>
+      <p class="sub">1 thing needs you. Everything else is handled.</p>
+      <div class="card task" id="taskcard">
+        <div class="taskhead">
+          <span class="dot new"></span><b>New request</b><span class="meta">from mail · today 09:12</span>
+        </div>
+        <h2>Testbouw BV · 4 items</h2>
+        <p class="summary">“Price for 2 aluminium frame doors, glass rubber and door stoppers. Delivery before 4 January.”</p>
+        <p class="meta">Sanne de Vries · sanne@testbouw.example</p>
+        <div class="actions"><button class="primary" id="open">Open request</button></div>
+      </div>
+      <div class="card quiet"><span class="dot ok"></span>3 orders on track · 1 invoice paid this morning</div>
+    </section>
+
+    <!-- Screen 2: Mail + lines (make quote, check prices) -->
+    <section class="screen" id="s-request" hidden>
+      <h1>Testbouw BV · request</h1>
+      <p class="sub">The mail on the left. What the assistant read from it on the right.</p>
+      <div class="split">
+        <article class="card mail" aria-label="Customer mail">
+          <p class="meta">From Sanne de Vries · today 09:12</p>
+          <h2>Price request doors project Zeeburg</h2>
+          <p>Hello,</p>
+          <p>Could you send me a price for <mark data-l="1">2 aluminium frame doors, 900 × 2100, anthracite</mark>?
+          We also need <mark data-l="2">25 metres of glass rubber</mark> and <mark data-l="3">4 door stoppers</mark>.
+          Please include <mark data-l="4">delivery to the site in Amsterdam</mark>.</p>
+          <p>We need everything before <b>4 January 2027</b>.</p>
+          <p>Kind regards,<br>Sanne de Vries<br>Testbouw BV</p>
+        </article>
+
+        <div class="col">
+          <div class="card lines">
+            <div class="lineshead"><b>Lines</b><span class="meta" id="linesnote">Each line shows the words it came from.</span></div>
+            <table id="lines">
+              <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+              <tbody></tbody>
+              <tfoot><tr><td colspan="3">Total excl. VAT</td><td class="num" id="total">€ 0,00</td></tr></tfoot>
+            </table>
+          </div>
+
+          <div class="decision" id="decide">
+            <p class="q">Is this a quote request from Testbouw BV?</p>
+            <p class="meta">The lines above become a draft quote. You can still change them.</p>
+            <div class="actions">
+              <button class="primary" id="make">Yes, make quote</button>
+              <button class="second" id="notquote">No, it’s something else</button>
+            </div>
+          </div>
+
+          <div class="decision" id="check" hidden>
+            <p class="q" id="checkq">2 prices missing</p>
+            <p class="meta" id="checkm">Fill in the red prices. Press Tab to go to the next one.</p>
+            <div class="actions">
+              <button class="primary" id="preview" disabled>Preview quote</button>
+              <button class="second" id="back1">Back to Today</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Preview = send -->
+    <section class="screen" id="s-preview" hidden>
+      <h1>Check and send</h1>
+      <p class="sub">This is exactly what Testbouw BV will get.</p>
+      <div class="split wide">
+        <div class="doc" aria-label="Quote preview">
+          <div class="dochead"><b>UNIFRAME</b><span>Quote O2612-002<br>1 December 2026</span></div>
+          <p>Testbouw BV<br>Attn. Sanne de Vries<br>Project Zeeburg, Amsterdam</p>
+          <table id="doclines"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead><tbody></tbody></table>
+          <div class="doctot"><span>Total excl. VAT</span><b id="dt1"></b><span>VAT 21%</span><b id="dt2"></b><span>Total incl. VAT</span><b id="dt3"></b></div>
+          <p class="meta">Delivery before 4 January 2027. Valid for 30 days.</p>
+        </div>
+        <div class="col">
+          <div class="decision">
+            <p class="q">Send to Sanne de Vries?</p>
+            <p class="meta">sanne@testbouw.example · PDF attached · total <b id="sendtotal"></b></p>
+            <div class="actions">
+              <button class="primary" id="send">Send to Testbouw BV</button>
+              <button class="second" id="back2">Change lines</button>
+            </div>
+          </div>
+          <div class="card quiet small">Sent quotes can be undone for 10 seconds.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Done -->
+    <section class="screen" id="s-done" hidden>
+      <h1>Today</h1>
+      <p class="sub">Nothing needs you right now.</p>
+      <div class="card task">
+        <div class="taskhead"><span class="dot ok"></span><b>Quote sent</b><span class="meta" id="sentat"></span></div>
+        <h2>Testbouw BV · O2612-002 · <span id="donetotal"></span></h2>
+        <p class="meta">We’ll remind you if Sanne hasn’t replied in 7 days.</p>
+      </div>
+      <p class="again"><button class="link" id="restart">Start the walk again</button></p>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastmsg"></span><button id="undo">Undo</button></div>
+<div class="testbar" id="testbar" hidden></div>
+
+<script src="flow.js"></script>
+<script>if (/test/.test(location.search)) { const s = document.createElement('script'); s.src = '../v2/walk-recorder.js'; document.body.appendChild(s); }</script>
+</body>
+</html>
