@@ -50,6 +50,8 @@ window.UF_EN = {
     'Dear Arjan,\n\nFor our meeting room we are looking for 3 glass doors in the existing wall. Can you give us a price?\n\nRegards,\nKees',
   'Beste Kees,\n\nDank voor je aanvraag. Mag ik volgende week langskomen om de wand op te meten? Dan maak ik direct een prijs.\n\nGroet,\nArjan':
     'Dear Kees,\n\nThanks for your request. May I come by next week to measure the wall? Then I will make a price straight away.\n\nRegards,\nArjan',
+  'Goedemiddag,\n\nDank voor de aanvraag voor school wing B. Twee vragen voordat we rekenen:\n\n1. Wat is de plafondhoogte?\n2. Welk glas: enkel of dubbel?\n\nDe tekening wachten we af.\n\nGroet,\nArjan':
+    'Good afternoon,\n\nThanks for the request for school wing B. Two questions before we price it:\n\n1. What is the ceiling height?\n2. Which glass: single or double?\n\nWe will wait for the drawing.\n\nRegards,\nArjan',
   // ---- marked sentences in the De Graaf mail (✦ Source) ----
   'Stationsplein 4 in Utrecht': 'Stationsplein 4 in Utrecht', 'glazen systeemwand van 12 m, hoogte 3,0 m': 'glass partition wall of 12 m, height 3.0 m', 'Enkel glas, 10 mm': 'Single glass, 10 mm',
   'mat folie op ooghoogte': 'matte film at eye level', 'Oplevering in maart': 'Handover in March', 'met 4 deuren': 'with 4 doors', 'de deurstaat toont 5 deuren': 'the door schedule shows 5 doors',
