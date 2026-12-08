@@ -129,9 +129,9 @@ window.UF_DATA = {
   ],
   activity: [
     ['Drafted 2 questions to Bouwbedrijf Hoekstra', '22 Nov 09:14', 'agent'],
-    ['Chased Glas Centrum Nederland about I2611-001-1', '21 Nov 08:30', 'agent'],
+    ['Drafted a chase to Glas Centrum Nederland about I2611-001-1, Arjan sent it', '21 Nov 08:30', 'agent'],
     ['Made revision R2 of C2611-009 after a customer mail', '20 Nov 14:02', 'agent'],
-    ['Sent reminder 1 for F2610-004 to Wallsz', '20 Nov 09:00', 'agent'],
+    ['Drafted reminder 1 for F2610-004 to Wallsz, Arjan sent it', '20 Nov 09:00', 'agent'],
     ['Matched purchase invoice of Deurenfabriek Oost to I2611-002-1', '19 Nov 16:12', 'agent'],
   ],
 };
