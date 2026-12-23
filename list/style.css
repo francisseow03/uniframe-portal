@@ -107,7 +107,7 @@ h1:focus { outline: none; }
 .cell.amount { text-align: right; }
 .cell.strong { font-weight: 600; }
 .head .cell { overflow: visible; font-weight: 400; }
-.head button { position: relative; white-space: nowrap; }
+.head button { position: relative; line-height: 20px; white-space: nowrap; }
 .head button::before { content: ""; position: absolute; inset: -7px -8px; }
 .head button:hover, .head [aria-sort$=ending] button { color: var(--text); }
 .arrow { position: absolute; top: 5px; left: calc(100% + 3px); }

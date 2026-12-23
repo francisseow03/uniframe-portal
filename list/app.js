@@ -1,5 +1,5 @@
-import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r3';
-import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r3';
+import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r4';
+import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r4';
 
 const PER = 12;
 const $ = (s, r = document) => r.querySelector(s);
@@ -238,10 +238,10 @@ function drawTable(keepScroll) {
   if (state === 'empty') { list.innerHTML = `<div class="table"><div class="msg"><b>No ${p.many} yet</b><span>${p.add ? `Press ${p.add.slice(2)} to make the first one.` : 'They show up here after you order something.'}</span></div></div>`; return; }
 
   const [sk, sd] = activeSort();
-  const cls = (c, i) => `cell${sideOf(c.kind, i, cols.length) === 'right' ? ' amount' : ''}${c.strong ? ' strong' : ''}`;
+  const cls = (c) => `cell${sideOf(c.kind) === 'right' ? ' amount' : ''}${c.strong ? ' strong' : ''}`;
   const st = (i) => `style="flex-basis:${fit.widths[i]}px"`;
-  const head = `<div class="row head" role="row">${cols.map((c, i) => `<div class="${cls(c, i)}" ${st(i)} role="columnheader" aria-sort="${c.key === sk ? (sd > 0 ? 'ascending' : 'descending') : 'none'}"><button data-sort="${c.key}" id="h-${c.key}">${esc(c.label)}${c.key === sk ? arrow(sd) : ''}</button></div>`).join('')}</div>`;
-  const line = (r) => { const id = p.rows.indexOf(r); return `<div class="row${flash === r ? ' flash' : ''}" role="row" tabindex="0" id="r-${id}" data-row="${id}">${cols.map((c, i) => `<div class="${cls(c, i)}" ${st(i)} role="cell">${cellHtml(c, r)}</div>`).join('')}</div>`; };
+  const head = `<div class="row head" role="row">${cols.map((c, i) => `<div class="${cls(c)}" ${st(i)} role="columnheader" aria-sort="${c.key === sk ? (sd > 0 ? 'ascending' : 'descending') : 'none'}"><button data-sort="${c.key}" id="h-${c.key}">${esc(c.label)}${c.key === sk ? arrow(sd) : ''}</button></div>`).join('')}</div>`;
+  const line = (r) => { const id = p.rows.indexOf(r); return `<div class="row${flash === r ? ' flash' : ''}" role="row" tabindex="0" id="r-${id}" data-row="${id}">${cols.map((c, i) => `<div class="${cls(c)}" ${st(i)} role="cell">${cellHtml(c, r)}</div>`).join('')}</div>`; };
   let body = '', msg = '';
   if (state === 'loading') body = Array.from({ length: PER }, () => `<div class="row load">${cols.map((c, i) => `<div class="cell" ${st(i)}><i class="bar"></i></div>`).join('')}</div>`).join('');
   else if (state === 'error') msg = `<div class="msg"><b>The ${p.many} could not be loaded</b><span>Nothing is lost. Check your internet and try again.</span><button class="btn" data-do="retry">Try again</button></div>`;
