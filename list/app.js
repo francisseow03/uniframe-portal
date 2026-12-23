@@ -1,5 +1,5 @@
-import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r4';
-import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r4';
+import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r5';
+import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r5';
 
 const PER = 12;
 const $ = (s, r = document) => r.querySelector(s);
