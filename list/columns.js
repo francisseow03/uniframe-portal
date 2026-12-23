@@ -1,11 +1,11 @@
 // Column rules for every Uniframe list. Rules: Figma page 25, "Column rules".
 export const RULE = { side: 16, minGap: 24, maxGap: 80, fewGap: 200, nameMax: 240, nameMin: 120 };
 
-// Numbers you compare and actions go right. Everything else goes left.
+// Everything starts on the left, numbers too. Only the action goes right.
 export const KINDS = {
   id: 'left', name: 'left', text: 'left', date: 'left', week: 'left',
   status: 'left', progress: 'left', person: 'left',
-  quantity: 'right', money: 'right', percent: 'right', days: 'right',
+  quantity: 'left', money: 'left', percent: 'left', days: 'left',
   action: 'right',
 };
 export const sideOf = (kind) => KINDS[kind] ?? 'left';

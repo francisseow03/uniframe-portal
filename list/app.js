@@ -1,5 +1,5 @@
-import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r6';
-import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r6';
+import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r7';
+import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r7';
 
 const PER = 12;
 const $ = (s, r = document) => r.querySelector(s);
@@ -26,8 +26,9 @@ const arrow = (dir) => `<svg class="arrow" width="12" height="12" viewBox="0 0 1
 /* ---------- state ---------- */
 const START = { tab: 0, tile: -1, q: '', sort: null, page: 1, status: [], party: [], who: '', long: false, group: '', rec: null };
 let S = { p: 'quotes', ...structuredClone(START) };
-// ?numbers=left in the link opens the trial version with numbers on the left.
-const TEST0 = { side: new URLSearchParams(location.search).get('numbers') === 'left' ? 'left' : 'right', count: 0, names: 'normal', numbers: 'normal', state: 'filled', width: 0, gaps: false, open: true };
+// ?numbers=right in the link opens the older version with numbers on the right.
+const NUMBER = ['quantity', 'money', 'percent', 'days'];
+const TEST0 = { side: new URLSearchParams(location.search).get('numbers') === 'right' ? 'right' : 'left', count: 0, names: 'normal', numbers: 'normal', state: 'filled', width: 0, gaps: false, open: true };
 let T = { ...TEST0 };
 const COLS = {}; // columns picked by hand, for each page, until saved
 let popup = '', partyQ = '', menuOpen = false, flash = null, last = null, shownKeys = [];
@@ -239,7 +240,7 @@ function drawTable(keepScroll) {
   if (state === 'empty') { list.innerHTML = `<div class="table"><div class="msg"><b>No ${p.many} yet</b><span>${p.add ? `Press ${p.add.slice(2)} to make the first one.` : 'They show up here after you order something.'}</span></div></div>`; return; }
 
   const [sk, sd] = activeSort();
-  const cls = (c) => `cell${sideOf(c.kind) === 'right' && (T.side === 'right' || c.kind === 'action') ? ' amount' : ''}${c.strong ? ' strong' : ''}`;
+  const cls = (c) => `cell${sideOf(c.kind) === 'right' || (T.side === 'right' && NUMBER.includes(c.kind)) ? ' amount' : ''}${c.strong ? ' strong' : ''}`;
   const st = (i) => `style="flex-basis:${fit.widths[i]}px"`;
   const head = `<div class="row head" role="row">${cols.map((c, i) => `<div class="${cls(c)}" ${st(i)} role="columnheader" aria-sort="${c.key === sk ? (sd > 0 ? 'ascending' : 'descending') : 'none'}"><button data-sort="${c.key}" id="h-${c.key}">${esc(c.label)}${c.key === sk ? arrow(sd) : ''}</button></div>`).join('')}</div>`;
   const line = (r) => { const id = p.rows.indexOf(r); return `<div class="row${flash === r ? ' flash' : ''}" role="row" tabindex="0" id="r-${id}" data-row="${id}">${cols.map((c, i) => `<div class="${cls(c)}" ${st(i)} role="cell">${cellHtml(c, r)}</div>`).join('')}</div>`; };
@@ -281,7 +282,7 @@ function testHtml() {
     <label>Screen${seg('width', [['0', 'My screen'], ['1440', '1440'], ['1280', '1280'], ['1024', '1024'], ['768', '768'], ['375', '375 phone']])}</label>
     <label>Names${seg('names', [['normal', 'Normal'], ['long', 'Very long']])}</label>
     <label>Numbers${seg('numbers', [['normal', 'Normal'], ['huge', 'Very big']])}</label>
-    <label>Align numbers${seg('side', [['right', 'Right'], ['left', 'Left']])}</label>
+    <label>Align numbers${seg('side', [['left', 'Left'], ['right', 'Right']])}</label>
     <label>State${seg('state', [['filled', 'Filled'], ['loading', 'Loading'], ['empty', 'Nothing yet'], ['error', 'Could not load']])}</label>
     <label class="tick"><input type="checkbox" id="t-gaps" ${T.gaps ? 'checked' : ''}>Show gaps</label>
     <span class="res">${last && T.state !== 'empty' ? (last.n === 1 ? '1 column' : `Gap ${Math.round(last.fit.gap)} px, ${LABEL[last.fit.state]}`) : ''}</span>
