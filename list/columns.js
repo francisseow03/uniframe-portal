@@ -7,7 +7,9 @@ export const KINDS = {
   status: 'left', progress: 'left', person: 'left', action: 'left',
   quantity: 'right', money: 'right', percent: 'right', days: 'right',
 };
-export const sideOf = (kind) => KINDS[kind] ?? 'left';
+// The last column always sits right, so the table ends on a straight edge.
+// i: column number from 0. n: number of columns. One column stays left.
+export const sideOf = (kind, i = 0, n = 1) => (n > 1 && i === n - 1 ? 'right' : KINDS[kind] ?? 'left');
 
 // columns: [{ kind, width }], width = longest value or head, in px.
 // inner: table width minus borders and 16 px on both sides.
@@ -71,7 +73,7 @@ export function layoutTable(table) {
   heads.forEach((h, i) => table.style.setProperty(`--c${i}`, `${fit.widths[i]}px`));
   rows.forEach((r) => [...r.children].forEach((c, i) => {
     c.style.setProperty('--col', `var(--c${i})`);
-    c.classList.toggle('amount', sideOf(heads[i].dataset.kind) === 'right');
+    c.classList.toggle('amount', sideOf(heads[i].dataset.kind, i, heads.length) === 'right');
     if (c.scrollWidth > c.clientWidth) c.title = c.textContent; else c.removeAttribute('title');
   }));
   if (fit.width) table.style.maxWidth = `${fit.width + 2}px`; // 2 = borders
