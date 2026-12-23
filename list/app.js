@@ -1,5 +1,5 @@
-import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r7';
-import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r7';
+import { fitColumns, fillDefaultView, sideOf } from './columns.js?v=r8';
+import { PAGES, EXTRA, DOT, TODAY } from './data.js?v=r8';
 
 const PER = 12;
 const $ = (s, r = document) => r.querySelector(s);
@@ -108,6 +108,11 @@ const party = () => P().party ?? 'customer';
 const allCols = () => { const own = P().cols, act = own.filter((c) => c.kind === 'action'); return [...own.filter((c) => c.kind !== 'action'), ...EXTRA, ...act]; };
 const inTab = (r, i) => { const p = P(); return !p.tabs || (p.tabTest ? p.tabTest[i](r) : r.tab === i); };
 const tabRows = () => P().rows.filter((r) => inTab(r, S.tab) && (S.tile < 0 || P().tiles[S.tile][1](r)));
+// First click on a head: numbers show the highest first. Margin on Quotes shows the lowest first.
+const firstDir = (key) => {
+  const c = [...P().cols, ...EXTRA].find((x) => x.key === key);
+  return c && NUMBER.includes(c.kind) && !(S.p === 'quotes' && c.label === 'Margin') ? -1 : 1;
+};
 const activeSort = () => S.sort ?? P().sort;
 function rowsNow() {
   const p = P(), q = S.q.trim().toLowerCase(), cols = p.cols;
@@ -377,7 +382,7 @@ document.addEventListener('click', (e) => {
     if (d.tab) return go({ tab: +d.tab });
     if (d.tile) return go({ tile: S.tile === +d.tile ? -1 : +d.tile });
     if (d.page) return go({ page: +d.page });
-    if (d.sort) { const [k, dir] = activeSort(); return go({ sort: [d.sort, k === d.sort ? -dir : 1] }); }
+    if (d.sort) { const [k, dir] = activeSort(); return go({ sort: [d.sort, k === d.sort ? -dir : firstDir(d.sort)] }); }
     if (d.chip) return go(d.chip === 'who' ? { who: '' } : d.chip === 'long' ? { long: false } : { [d.chip]: S[d.chip].filter((x) => x !== d.v) });
     return;
   }
